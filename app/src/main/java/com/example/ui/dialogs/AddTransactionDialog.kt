@@ -89,6 +89,8 @@ import com.example.ui.motion.bounceClick
 import com.example.ui.theme.ExpenseRed
 import com.example.ui.theme.IncomeGreen
 import com.example.ui.theme.LocalAppTheme
+import com.example.util.AppLanguage
+import com.example.util.LocalAppLanguage
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -122,6 +124,7 @@ fun AddTransactionDialog(
     ) {
         val activeTheme = LocalAppTheme.current
         val isDark = activeTheme.isDark
+        val isBangla = LocalAppLanguage.current == AppLanguage.BANGLA
         val context = LocalContext.current
         val focusManager = LocalFocusManager.current
         val scrollState = rememberScrollState()
@@ -295,7 +298,7 @@ fun AddTransactionDialog(
                             Icon(Icons.Default.ArrowDownward, null, tint = if (isIncome) IncomeGreen else textSecondary, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Income (আয়)",
+                                text = if (isBangla) "আয়" else "Income",
                                 fontWeight = if (isIncome) FontWeight.Bold else FontWeight.SemiBold,
                                 fontSize = 13.sp,
                                 color = if (isIncome) (if (isDark) Color(0xFF4ADE80) else IncomeGreen) else textPrimary
@@ -326,7 +329,7 @@ fun AddTransactionDialog(
                             Icon(Icons.Default.ArrowUpward, null, tint = if (isSpent) ExpenseRed else textSecondary, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Spent (ব্যয়)",
+                                text = if (isBangla) "ব্যয়" else "Spent",
                                 fontWeight = if (isSpent) FontWeight.Bold else FontWeight.SemiBold,
                                 fontSize = 13.sp,
                                 color = if (isSpent) (if (isDark) Color(0xFFFB7185) else ExpenseRed) else textPrimary

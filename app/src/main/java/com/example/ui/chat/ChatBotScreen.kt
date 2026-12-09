@@ -57,6 +57,8 @@ import com.example.data.repository.AiChatRepository
 import com.example.data.repository.ChatMessage
 import com.example.ui.theme.BrandGlow
 import com.example.ui.theme.BrandPrimary
+import com.example.util.AppLanguage
+import com.example.util.LocalAppLanguage
 import com.example.util.StringKeys
 import com.example.util.appString
 import kotlinx.coroutines.launch
@@ -71,11 +73,16 @@ fun ChatBotScreen(
     val aiRepository = remember { AiChatRepository() }
     val coroutineScope = rememberCoroutineScope()
     val listState = rememberLazyListState()
+    val isBangla = LocalAppLanguage.current == AppLanguage.BANGLA
 
     val messages = remember {
         mutableStateListOf(
             ChatMessage(
-                text = "Hello! I am your My Wallet AI Financial Advisor. Ask me anything about your income, spending, savings goals, or bill payments in English or বাংলা!",
+                text = if (isBangla) {
+                    "হ্যালো! আমি আপনার My Wallet এআই আর্থিক সহকারী। আপনার আয়, খরচ, সঞ্চয় লক্ষ্য বা বিল সম্পর্কে যেকোনো প্রশ্ন করুন।"
+                } else {
+                    "Hello! I am your My Wallet AI Financial Advisor. Ask me anything about your income, spending, savings goals, or bill payments!"
+                },
                 isUser = false
             )
         )
@@ -84,13 +91,23 @@ fun ChatBotScreen(
     var inputText by remember { mutableStateOf("") }
     var isGenerating by remember { mutableStateOf(false) }
 
-    val quickQuestions = listOf(
-        "Analyze my spending breakdown",
-        "How can I save more money in BDT?",
-        "Check my upcoming bills",
-        "How long to reach my goals?",
-        "আমার খরচের হিসাব কেমন?"
-    )
+    val quickQuestions = if (isBangla) {
+        listOf(
+            "আমার খরচের হিসাব কেমন?",
+            "কীভাবে আরও টাকা সঞ্চয় করতে পারি?",
+            "আমার আসন্ন বিলগুলো দেখুন",
+            "সঞ্চয় লক্ষ্যে পৌঁছাতে কতদিন লাগবে?",
+            "মোট আয় ও ব্যয়ের সারাংশ দিন"
+        )
+    } else {
+        listOf(
+            "Analyze my spending breakdown",
+            "How can I save more money?",
+            "Check my upcoming bills",
+            "How long to reach my goals?",
+            "Summarize my cash flow"
+        )
+    }
 
     val netBalance = remember(accounts) { accounts.sumOf { it.balance } }
 

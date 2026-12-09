@@ -190,7 +190,7 @@ fun WalletCalendarDatePickerDialog(
 fun CalendarDateSelectorCard(
     label: String,
     selectedDate: String,
-    placeholder: String = "তারিখ নির্বাচন করুন",
+    placeholder: String = "Select Date",
     onClick: () -> Unit,
     onClear: (() -> Unit)? = null,
     modifier: Modifier = Modifier

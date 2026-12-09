@@ -114,6 +114,8 @@ import com.example.ui.theme.ExpenseRed
 import com.example.ui.theme.IncomeGreen
 import com.example.ui.theme.LocalAppTheme
 import com.example.ui.theme.PureWhite
+import com.example.util.AppLanguage
+import com.example.util.LocalAppCurrency
 import com.example.util.LocalAppLanguage
 import com.example.util.StringKeys
 import com.example.util.appString
@@ -143,6 +145,7 @@ fun DebtsScreen(
 ) {
     val isDark = LocalAppTheme.current.isDark
     val language = LocalAppLanguage.current
+    val isBangla = language == AppLanguage.BANGLA
 
     var selectedFilter by remember { mutableStateOf("ALL") } // ALL, LENT, BORROWED, SETTLED
     var showAddDialog by remember { mutableStateOf(false) }
@@ -253,11 +256,11 @@ fun DebtsScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            // 1. আমি পাবো (Receivable)
+                            // 1. Receivable
                             SummaryPill(
                                 modifier = Modifier.weight(1f),
                                 label = appString(StringKeys.TO_RECEIVE),
-                                englishLabel = "Receivable",
+                                subLabel = if (isBangla) "Receivable" else "Lent",
                                 amount = totalReceivable,
                                 language = language,
                                 icon = Icons.Default.CallReceived,
@@ -265,11 +268,11 @@ fun DebtsScreen(
                                 isDark = isDark
                             )
 
-                            // 2. দিতে হবে (Payable)
+                            // 2. Payable
                             SummaryPill(
                                 modifier = Modifier.weight(1f),
                                 label = appString(StringKeys.TO_PAY),
-                                englishLabel = "Payable",
+                                subLabel = if (isBangla) "Payable" else "Borrowed",
                                 amount = totalPayable,
                                 language = language,
                                 icon = Icons.Default.CallMade,
@@ -300,7 +303,11 @@ fun DebtsScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = if (netBalance >= 0) "মোট স্থিতি (আপনার লাভ)" else "মোট স্থিতি (দেনা আছে)",
+                                    text = if (isBangla) {
+                                        if (netBalance >= 0) "মোট স্থিতি (আপনার লাভ)" else "মোট স্থিতি (দেনা আছে)"
+                                    } else {
+                                        if (netBalance >= 0) "Net Balance (Receivable)" else "Net Balance (Payable)"
+                                    },
                                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                                     color = if (netBalance >= 0) IncomeGreen else ExpenseRed
                                 )
@@ -463,8 +470,13 @@ fun DebtsScreen(
     if (debtToDelete != null) {
         AlertDialog(
             onDismissRequest = { debtToDelete = null },
-            title = { Text("হিসাব মুছে ফেলবেন?") },
-            text = { Text("\"${debtToDelete!!.personName}\"-এর এই দেনা-পাওনা রেকর্ডটি মুছে ফেলতে চান?") },
+            title = { Text(if (isBangla) "হিসাব মুছে ফেলবেন?" else "Delete Record?") },
+            text = {
+                Text(
+                    if (isBangla) "\"${debtToDelete!!.personName}\"-এর এই দেনা-পাওনা রেকর্ডটি মুছে ফেলতে চান?"
+                    else "Are you sure you want to delete this record for \"${debtToDelete!!.personName}\"?"
+                )
+            },
             confirmButton = {
                 Button(
                     onClick = {
@@ -473,12 +485,12 @@ fun DebtsScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = ExpenseRed)
                 ) {
-                    Text("মুছে ফেলুন")
+                    Text(appString(StringKeys.DELETE))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { debtToDelete = null }) {
-                    Text("বাতিল")
+                    Text(appString(StringKeys.CANCEL))
                 }
             }
         )
@@ -489,7 +501,7 @@ fun DebtsScreen(
 private fun SummaryPill(
     modifier: Modifier = Modifier,
     label: String,
-    englishLabel: String,
+    subLabel: String,
     amount: Double,
     language: com.example.util.AppLanguage,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -528,7 +540,7 @@ private fun SummaryPill(
                 color = if (isDark) PureWhite else Color(0xFF080F20)
             )
             Text(
-                text = englishLabel,
+                text = subLabel,
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                 color = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B)
             )
@@ -544,9 +556,14 @@ private fun DebtCardItem(
     onDeleteClick: () -> Unit
 ) {
     val language = LocalAppLanguage.current
+    val isBangla = language == AppLanguage.BANGLA
     val isLent = debt.type == DebtType.LENT.name
     val badgeColor = if (isLent) IncomeGreen else ExpenseRed
-    val badgeLabel = if (isLent) "আমি পাবো (Lent)" else "দিতে হবে (Borrowed)"
+    val badgeLabel = if (isBangla) {
+        if (isLent) "আমি পাবো" else "দিতে হবে"
+    } else {
+        if (isLent) "To Receive (Lent)" else "To Pay (Borrowed)"
+    }
     val remainingAmount = (debt.amount - debt.repaidAmount).coerceAtLeast(0.0)
     val progress = if (debt.amount > 0) (debt.repaidAmount / debt.amount).toFloat().coerceIn(0f, 1f) else 1f
 
@@ -625,7 +642,7 @@ private fun DebtCardItem(
                                         .padding(horizontal = 6.dp, vertical = 2.dp)
                                 ) {
                                     Text(
-                                        text = "✓ পরিশোধিত",
+                                        text = if (isBangla) "✓ পরিশোধিত" else "✓ Settled",
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold
@@ -661,7 +678,11 @@ private fun DebtCardItem(
             ) {
                 Column {
                     Text(
-                        text = if (debt.isSettled) "মোট পরিশোধিত" else "বাকি টাকা (Remaining)",
+                        text = if (isBangla) {
+                            if (debt.isSettled) "মোট পরিশোধিত" else "বাকি টাকা"
+                        } else {
+                            if (debt.isSettled) "Total Repaid" else "Remaining"
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B)
                     )
@@ -677,13 +698,13 @@ private fun DebtCardItem(
 
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = "মূল হিসাব: ${formatBdt(debt.amount, language)}",
+                        text = if (isBangla) "মূল হিসাব: ${formatBdt(debt.amount, language)}" else "Original: ${formatBdt(debt.amount, language)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B)
                     )
                     if (debt.repaidAmount > 0 && !debt.isSettled) {
                         Text(
-                            text = "পরিশোধ হয়েছে: ${formatBdt(debt.repaidAmount, language)}",
+                            text = if (isBangla) "পরিশোধ হয়েছে: ${formatBdt(debt.repaidAmount, language)}" else "Repaid: ${formatBdt(debt.repaidAmount, language)}",
                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                             color = IncomeGreen
                         )
@@ -714,7 +735,7 @@ private fun DebtCardItem(
                 ) {
                     if (debt.note.isNotBlank()) {
                         Text(
-                            text = "📝 ${debt.note}",
+                            text = debt.note,
                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                             color = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B),
                             modifier = Modifier.weight(1f)
@@ -722,7 +743,7 @@ private fun DebtCardItem(
                     }
                     if (debt.dueDate.isNotBlank()) {
                         Text(
-                            text = "📅 মেয়াদ: ${debt.dueDate}",
+                            text = if (isBangla) "মেয়াদ: ${debt.dueDate}" else "Due: ${debt.dueDate}",
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold
@@ -746,7 +767,11 @@ private fun DebtCardItem(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = if (isLent) "টাকা জমা দিন / রিসিভ করুন" else "টাকা পরিশোধ করুন",
+                        text = if (isBangla) {
+                            if (isLent) "টাকা জমা দিন / রিসিভ করুন" else "টাকা পরিশোধ করুন"
+                        } else {
+                            if (isLent) "Receive Payment" else "Record Repayment"
+                        },
                         style = MaterialTheme.typography.labelLarge.copy(
                             fontWeight = FontWeight.Bold,
                             color = Color.White
@@ -772,6 +797,9 @@ private fun AddDebtDialog(
     ) {
         val activeTheme = LocalAppTheme.current
         val isDark = activeTheme.isDark
+        val language = LocalAppLanguage.current
+        val currency = LocalAppCurrency.current
+        val isBangla = language == AppLanguage.BANGLA
         val focusManager = LocalFocusManager.current
         val scrollState = rememberScrollState()
 
@@ -811,8 +839,8 @@ private fun AddDebtDialog(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 20.dp)
-                .heightIn(max = 640.dp)
+                .padding(horizontal = 16.dp, vertical = 14.dp)
+                .heightIn(max = 680.dp)
                 .testTag("add_debt_dialog"),
             shape = RoundedCornerShape(28.dp),
             color = cardBg,
@@ -822,32 +850,30 @@ private fun AddDebtDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(scrollState)
-                    .padding(20.dp)
+                    .padding(horizontal = 18.dp, vertical = 16.dp)
             ) {
-                // Top Header: Title + 3D Wallet Logo Badge + Close (X) button
+                // Top Header (Fixed): Title + 3D Wallet Logo Badge + Close (X) button
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Add Debt Record",
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 24.sp,
-                                letterSpacing = 0.2.sp
-                            ),
-                            color = textPrimary,
-                            modifier = Modifier.testTag("add_debt_title")
-                        )
-                    }
+                    Text(
+                        text = if (isBangla) "দেনা-পাওনা যোগ করুন" else "Add Debt Record",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 22.sp,
+                            letterSpacing = 0.2.sp
+                        ),
+                        color = textPrimary,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("add_debt_title")
+                    )
 
-                    // 3D Wallet illustration with handshake badge
                     Box(
                         modifier = Modifier
-                            .size(72.dp)
+                            .size(54.dp)
                             .padding(end = 4.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -855,7 +881,7 @@ private fun AddDebtDialog(
                         val debtLogoReq = remember(ctx) {
                             coil.request.ImageRequest.Builder(ctx)
                                 .data(R.drawable.img_wallet_3d_logo)
-                                .size(180)
+                                .size(160)
                                 .crossfade(false)
                                 .build()
                         }
@@ -863,16 +889,16 @@ private fun AddDebtDialog(
                             model = debtLogoReq,
                             contentDescription = "Debt Illustration",
                             contentScale = ContentScale.Fit,
-                            modifier = Modifier.size(66.dp)
+                            modifier = Modifier.size(48.dp)
                         )
 
                         Surface(
                             shape = CircleShape,
                             color = Color.White,
                             shadowElevation = 0.dp,
-                            border = BorderStroke(1.5.dp, Color(0xFFE2E8F0)),
+                            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
                             modifier = Modifier
-                                .size(24.dp)
+                                .size(18.dp)
                                 .align(Alignment.BottomEnd)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
@@ -880,7 +906,7 @@ private fun AddDebtDialog(
                                     imageVector = Icons.Default.Handshake,
                                     contentDescription = "Handshake Badge",
                                     tint = activeAccent,
-                                    modifier = Modifier.size(15.dp)
+                                    modifier = Modifier.size(11.dp)
                                 )
                             }
                         }
@@ -889,7 +915,7 @@ private fun AddDebtDialog(
                     IconButton(
                         onClick = onDismiss,
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(34.dp)
                             .clip(CircleShape)
                             .background(if (isDark) Color(0xFF1E293B) else Color(0xFFF1F5F9))
                     ) {
@@ -902,336 +928,336 @@ private fun AddDebtDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-                // 2 CATEGORY CARDS: আমি পাবো (Lent) vs দিতে হবে (Borrowed)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                // FORM BODY (Fits cleanly without scrolling; scrolls only if expanded/keyboard constrains viewport)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false)
+                        .verticalScroll(scrollState)
                 ) {
-                    val isLent = debtType == DebtType.LENT
-                    Surface(
-                        onClick = { debtType = DebtType.LENT },
-                        shape = RoundedCornerShape(22.dp),
-                        color = if (isLent) (if (isDark) Color(0xFF0F3624) else Color(0xFFE8FDF2)) else cardBg,
-                        border = BorderStroke(if (isLent) 2.dp else 1.dp, if (isLent) IncomeGreen else cardBorder),
-                        shadowElevation = 0.dp,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(76.dp)
-                            .bounceClick()
+                    // 2 CATEGORY CARDS: Lent vs Borrowed
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Box(modifier = Modifier.fillMaxSize().padding(10.dp)) {
-                            if (isLent) {
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .size(18.dp)
-                                        .clip(CircleShape)
-                                        .background(IncomeGreen),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(Icons.Default.Check, null, tint = Color.White, modifier = Modifier.size(12.dp))
-                                }
-                            }
-                            Column(
-                                modifier = Modifier.align(Alignment.Center),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
+                        val isLent = debtType == DebtType.LENT
+                        Surface(
+                            onClick = { debtType = DebtType.LENT },
+                            shape = RoundedCornerShape(18.dp),
+                            color = if (isLent) (if (isDark) Color(0xFF0F3624) else Color(0xFFE8FDF2)) else cardBg,
+                            border = BorderStroke(if (isLent) 2.dp else 1.dp, if (isLent) IncomeGreen else cardBorder),
+                            shadowElevation = 0.dp,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(50.dp)
+                                .bounceClick()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.CallMade,
                                     contentDescription = null,
                                     tint = if (isLent) IncomeGreen else textSecondary,
-                                    modifier = Modifier.size(22.dp)
+                                    modifier = Modifier.size(18.dp)
                                 )
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "আমি পাবো (Lent)",
+                                    text = if (isBangla) "আমি পাবো" else "To Receive (Lent)",
                                     fontWeight = if (isLent) FontWeight.Bold else FontWeight.SemiBold,
-                                    fontSize = 13.sp,
+                                    fontSize = 12.sp,
                                     color = if (isLent) (if (isDark) Color(0xFF4ADE80) else IncomeGreen) else textPrimary
                                 )
                             }
                         }
-                    }
 
-                    val isBorrowed = debtType == DebtType.BORROWED
-                    Surface(
-                        onClick = { debtType = DebtType.BORROWED },
-                        shape = RoundedCornerShape(22.dp),
-                        color = if (isBorrowed) (if (isDark) Color(0xFF38141C) else Color(0xFFFDE8EC)) else cardBg,
-                        border = BorderStroke(if (isBorrowed) 2.dp else 1.dp, if (isBorrowed) ExpenseRed else cardBorder),
-                        shadowElevation = 0.dp,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(76.dp)
-                            .bounceClick()
-                    ) {
-                        Box(modifier = Modifier.fillMaxSize().padding(10.dp)) {
-                            if (isBorrowed) {
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .size(18.dp)
-                                        .clip(CircleShape)
-                                        .background(ExpenseRed),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(Icons.Default.Check, null, tint = Color.White, modifier = Modifier.size(12.dp))
-                                }
-                            }
-                            Column(
-                                modifier = Modifier.align(Alignment.Center),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
+                        val isBorrowed = debtType == DebtType.BORROWED
+                        Surface(
+                            onClick = { debtType = DebtType.BORROWED },
+                            shape = RoundedCornerShape(18.dp),
+                            color = if (isBorrowed) (if (isDark) Color(0xFF38141C) else Color(0xFFFDE8EC)) else cardBg,
+                            border = BorderStroke(if (isBorrowed) 2.dp else 1.dp, if (isBorrowed) ExpenseRed else cardBorder),
+                            shadowElevation = 0.dp,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(50.dp)
+                                .bounceClick()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.CallReceived,
                                     contentDescription = null,
                                     tint = if (isBorrowed) ExpenseRed else textSecondary,
-                                    modifier = Modifier.size(22.dp)
+                                    modifier = Modifier.size(18.dp)
                                 )
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "দিতে হবে (Borrowed)",
+                                    text = if (isBangla) "দিতে হবে" else "To Pay (Borrowed)",
                                     fontWeight = if (isBorrowed) FontWeight.Bold else FontWeight.SemiBold,
-                                    fontSize = 13.sp,
+                                    fontSize = 12.sp,
                                     color = if (isBorrowed) (if (isDark) Color(0xFFFB7185) else ExpenseRed) else textPrimary
                                 )
                             }
                         }
                     }
-                }
 
-                Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
-                // 4 INPUT FIELDS
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    // Field 1: Person Name *
-                    DebtInputField(
-                        isFocused = isNameFocused,
-                        icon = {
-                            Icon(Icons.Default.Person, "Person", tint = activeAccent, modifier = Modifier.size(24.dp))
-                        },
-                        content = {
-                            BasicTextField(
-                                value = personName,
-                                onValueChange = {
-                                    personName = it
-                                    if (it.isNotBlank()) errorMessage = null
-                                },
-                                textStyle = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = textPrimary),
-                                cursorBrush = SolidColor(activeAccent),
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .onFocusChanged { isNameFocused = it.isFocused },
-                                decorationBox = { innerTextField ->
-                                    if (personName.isEmpty()) {
-                                        Text("ব্যক্তির নাম (Person Name) *", style = TextStyle(fontSize = 15.sp, color = textSecondary))
+                    // 4 INPUT FIELDS
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        // Field 1: Person Name *
+                        DebtInputField(
+                            isFocused = isNameFocused,
+                            icon = {
+                                Icon(Icons.Default.Person, "Person", tint = activeAccent, modifier = Modifier.size(20.dp))
+                            },
+                            content = {
+                                BasicTextField(
+                                    value = personName,
+                                    onValueChange = {
+                                        personName = it
+                                        if (it.isNotBlank()) errorMessage = null
+                                    },
+                                    textStyle = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = textPrimary),
+                                    cursorBrush = SolidColor(activeAccent),
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                                    keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .onFocusChanged { isNameFocused = it.isFocused },
+                                    decorationBox = { innerTextField ->
+                                        if (personName.isEmpty()) {
+                                            Text(
+                                                text = if (isBangla) "ব্যক্তির নাম *" else "Person Name *",
+                                                style = TextStyle(fontSize = 14.sp, color = textSecondary)
+                                            )
+                                        }
+                                        innerTextField()
                                     }
-                                    innerTextField()
-                                }
-                            )
-                        },
-                        trailing = {
-                            if (personName.isNotEmpty()) {
-                                IconButton(onClick = { personName = "" }) {
-                                    Icon(Icons.Default.Clear, "Clear", tint = textSecondary, modifier = Modifier.size(18.dp))
-                                }
-                            }
-                        },
-                        cardBg = cardBg,
-                        cardBorder = cardBorder,
-                        activeAccent = activeAccent,
-                        badgeBg = badgeBg
-                    )
-
-                    // Field 2: Amount (৳ BDT) *
-                    DebtInputField(
-                        isFocused = isAmountFocused,
-                        icon = {
-                            Icon(painterResource(R.drawable.ic_coins_stack), "Coins Stack", tint = activeAccent, modifier = Modifier.size(26.dp))
-                        },
-                        content = {
-                            BasicTextField(
-                                value = amountText,
-                                onValueChange = {
-                                    amountText = it.filter { char -> char.isDigit() || char == '.' }
-                                    if (it.isNotBlank()) errorMessage = null
-                                },
-                                textStyle = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = textPrimary),
-                                cursorBrush = SolidColor(activeAccent),
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-                                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .onFocusChanged { isAmountFocused = it.isFocused },
-                                decorationBox = { innerTextField ->
-                                    if (amountText.isEmpty()) {
-                                        Text("টাকার পরিমাণ (৳ BDT) *", style = TextStyle(fontSize = 16.sp, color = textSecondary))
-                                    }
-                                    innerTextField()
-                                }
-                            )
-                        },
-                        trailing = {
-                            if (amountText.isNotEmpty()) {
-                                IconButton(onClick = { amountText = "" }) {
-                                    Icon(Icons.Default.Clear, "Clear", tint = textSecondary, modifier = Modifier.size(18.dp))
-                                }
-                            }
-                        },
-                        cardBg = cardBg,
-                        cardBorder = cardBorder,
-                        activeAccent = activeAccent,
-                        badgeBg = badgeBg
-                    )
-
-                    // Field 3: Due Date (Optional - Calendar Picker Only)
-                    DebtInputField(
-                        isFocused = showDatePicker,
-                        icon = {
-                            Icon(Icons.Default.CalendarToday, "Due Date", tint = activeAccent, modifier = Modifier.size(22.dp))
-                        },
-                        content = {
-                            Text(
-                                text = dueDate.ifBlank { "পরিশোধের সম্ভাব্য তারিখ (ঐচ্ছিক - ক্যালেন্ডার)" },
-                                style = TextStyle(
-                                    fontSize = if (dueDate.isNotBlank()) 16.sp else 14.sp,
-                                    fontWeight = if (dueDate.isNotBlank()) FontWeight.SemiBold else FontWeight.Normal,
-                                    color = if (dueDate.isNotBlank()) textPrimary else textSecondary
                                 )
-                            )
-                        },
-                        trailing = {
-                            if (dueDate.isNotEmpty()) {
-                                IconButton(onClick = { dueDate = "" }) {
-                                    Icon(Icons.Default.Clear, "Clear date", tint = textSecondary, modifier = Modifier.size(18.dp))
-                                }
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Default.CalendarMonth,
-                                    contentDescription = "Open Calendar",
-                                    tint = activeAccent,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                        },
-                        cardBg = cardBg,
-                        cardBorder = cardBorder,
-                        activeAccent = activeAccent,
-                        badgeBg = badgeBg,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(24.dp))
-                            .clickable {
-                                focusManager.clearFocus()
-                                showDatePicker = true
-                            }
-                    )
-
-                    // Field 4: Note / Description (Optional)
-                    DebtInputField(
-                        isFocused = isNoteFocused,
-                        icon = {
-                            Icon(Icons.Default.Description, "Note", tint = activeAccent, modifier = Modifier.size(22.dp))
-                        },
-                        content = {
-                            BasicTextField(
-                                value = note,
-                                onValueChange = { note = it },
-                                textStyle = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = textPrimary),
-                                cursorBrush = SolidColor(activeAccent),
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                                keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .onFocusChanged { isNoteFocused = it.isFocused },
-                                decorationBox = { innerTextField ->
-                                    if (note.isEmpty()) {
-                                        Text("নোট বা বিবরণ (ঐচ্ছিক)", style = TextStyle(fontSize = 15.sp, color = textSecondary))
+                            },
+                            trailing = {
+                                if (personName.isNotEmpty()) {
+                                    IconButton(onClick = { personName = "" }) {
+                                        Icon(Icons.Default.Clear, "Clear", tint = textSecondary, modifier = Modifier.size(16.dp))
                                     }
-                                    innerTextField()
                                 }
-                            )
-                        },
-                        trailing = {
-                            if (note.isNotEmpty()) {
-                                IconButton(onClick = { note = "" }) {
-                                    Icon(Icons.Default.Clear, "Clear", tint = textSecondary, modifier = Modifier.size(18.dp))
-                                }
-                            }
-                        },
-                        cardBg = cardBg,
-                        cardBorder = cardBorder,
-                        activeAccent = activeAccent,
-                        badgeBg = badgeBg
-                    )
+                            },
+                            cardBg = cardBg,
+                            cardBorder = cardBorder,
+                            activeAccent = activeAccent,
+                            badgeBg = badgeBg
+                        )
 
-                    // Account balance adjust card
-                    if (accounts.isNotEmpty()) {
-                        Surface(
-                            shape = RoundedCornerShape(22.dp),
-                            color = cardBg,
-                            border = BorderStroke(1.2.dp, cardBorder),
-                            shadowElevation = 0.dp,
-                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
-                        ) {
-                            Column(modifier = Modifier.padding(14.dp)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.clickable { adjustAccountBalance = !adjustAccountBalance }
-                                ) {
-                                    androidx.compose.material3.Checkbox(
-                                        checked = adjustAccountBalance,
-                                        onCheckedChange = { adjustAccountBalance = it }
+                        // Field 2: Amount *
+                        DebtInputField(
+                            isFocused = isAmountFocused,
+                            icon = {
+                                Icon(painterResource(R.drawable.ic_coins_stack), "Coins Stack", tint = activeAccent, modifier = Modifier.size(22.dp))
+                            },
+                            content = {
+                                BasicTextField(
+                                    value = amountText,
+                                    onValueChange = {
+                                        amountText = it.filter { char -> char.isDigit() || char == '.' }
+                                        if (it.isNotBlank()) errorMessage = null
+                                    },
+                                    textStyle = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = textPrimary),
+                                    cursorBrush = SolidColor(activeAccent),
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+                                    keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .onFocusChanged { isAmountFocused = it.isFocused },
+                                    decorationBox = { innerTextField ->
+                                        if (amountText.isEmpty()) {
+                                            Text(
+                                                text = if (isBangla) "টাকার পরিমাণ (${currency.symbol} ${currency.code}) *" else "Amount (${currency.symbol} ${currency.code}) *",
+                                                style = TextStyle(fontSize = 14.sp, color = textSecondary)
+                                            )
+                                        }
+                                        innerTextField()
+                                    }
+                                )
+                            },
+                            trailing = {
+                                if (amountText.isNotEmpty()) {
+                                    IconButton(onClick = { amountText = "" }) {
+                                        Icon(Icons.Default.Clear, "Clear", tint = textSecondary, modifier = Modifier.size(16.dp))
+                                    }
+                                }
+                            },
+                            cardBg = cardBg,
+                            cardBorder = cardBorder,
+                            activeAccent = activeAccent,
+                            badgeBg = badgeBg
+                        )
+
+                        // Field 3: Due Date (Optional - Calendar Picker Only)
+                        DebtInputField(
+                            isFocused = showDatePicker,
+                            icon = {
+                                Icon(Icons.Default.CalendarToday, "Due Date", tint = activeAccent, modifier = Modifier.size(18.dp))
+                            },
+                            content = {
+                                Text(
+                                    text = dueDate.ifBlank {
+                                        if (isBangla) "পরিশোধের সম্ভাব্য তারিখ (ঐচ্ছিক)" else "Due Date (Optional)"
+                                    },
+                                    style = TextStyle(
+                                        fontSize = 14.sp,
+                                        fontWeight = if (dueDate.isNotBlank()) FontWeight.SemiBold else FontWeight.Normal,
+                                        color = if (dueDate.isNotBlank()) textPrimary else textSecondary
                                     )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = if (debtType == DebtType.LENT) "অ্যাকাউন্ট ব্যালেন্স থেকে কর্তন করুন" else "অ্যাকাউন্টে টাকা যোগ করুন",
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                        color = textPrimary
+                                )
+                            },
+                            trailing = {
+                                if (dueDate.isNotEmpty()) {
+                                    IconButton(onClick = { dueDate = "" }) {
+                                        Icon(Icons.Default.Clear, "Clear date", tint = textSecondary, modifier = Modifier.size(16.dp))
+                                    }
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Default.CalendarMonth,
+                                        contentDescription = "Open Calendar",
+                                        tint = activeAccent,
+                                        modifier = Modifier.size(20.dp)
                                     )
                                 }
+                            },
+                            cardBg = cardBg,
+                            cardBorder = cardBorder,
+                            activeAccent = activeAccent,
+                            badgeBg = badgeBg,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(18.dp))
+                                .clickable {
+                                    focusManager.clearFocus()
+                                    showDatePicker = true
+                                }
+                        )
 
-                                if (adjustAccountBalance) {
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Text(
-                                        text = "অ্যাকাউন্ট নির্বাচন করুন:",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = activeAccent
-                                    )
-                                    Spacer(modifier = Modifier.height(6.dp))
+                        // Field 4: Note / Description (Optional)
+                        DebtInputField(
+                            isFocused = isNoteFocused,
+                            icon = {
+                                Icon(Icons.Default.Description, "Note", tint = activeAccent, modifier = Modifier.size(20.dp))
+                            },
+                            content = {
+                                BasicTextField(
+                                    value = note,
+                                    onValueChange = { note = it },
+                                    textStyle = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = textPrimary),
+                                    cursorBrush = SolidColor(activeAccent),
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                    keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .onFocusChanged { isNoteFocused = it.isFocused },
+                                    decorationBox = { innerTextField ->
+                                        if (note.isEmpty()) {
+                                            Text(
+                                                text = if (isBangla) "নোট বা বিবরণ (ঐচ্ছিক)" else "Note or Details (Optional)",
+                                                style = TextStyle(fontSize = 14.sp, color = textSecondary)
+                                            )
+                                        }
+                                        innerTextField()
+                                    }
+                                )
+                            },
+                            trailing = {
+                                if (note.isNotEmpty()) {
+                                    IconButton(onClick = { note = "" }) {
+                                        Icon(Icons.Default.Clear, "Clear", tint = textSecondary, modifier = Modifier.size(16.dp))
+                                    }
+                                }
+                            },
+                            cardBg = cardBg,
+                            cardBorder = cardBorder,
+                            activeAccent = activeAccent,
+                            badgeBg = badgeBg
+                        )
+
+                        // Account balance adjust card
+                        if (accounts.isNotEmpty()) {
+                            Surface(
+                                shape = RoundedCornerShape(18.dp),
+                                color = cardBg,
+                                border = BorderStroke(1.dp, cardBorder),
+                                shadowElevation = 0.dp,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
                                     Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.clickable { adjustAccountBalance = !adjustAccountBalance }
                                     ) {
-                                        accounts.take(3).forEach { acc ->
-                                            val isSelected = selectedAccountId == acc.id || (selectedAccountId == null && acc == accounts.first())
-                                            Surface(
-                                                onClick = { selectedAccountId = acc.id },
-                                                shape = RoundedCornerShape(14.dp),
-                                                color = if (isSelected) (if (isDark) Color(0xFF0F265C) else Color(0xFFEBF4FF)) else cardBg,
-                                                border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, if (isSelected) activeAccent else cardBorder),
-                                                modifier = Modifier.bounceClick()
-                                            ) {
-                                                Text(
-                                                    text = acc.name,
-                                                    fontSize = 12.sp,
-                                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                                    color = if (isSelected) activeAccent else textPrimary,
-                                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                                )
+                                        androidx.compose.material3.Checkbox(
+                                            checked = adjustAccountBalance,
+                                            onCheckedChange = { adjustAccountBalance = it }
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(
+                                            text = if (isBangla) {
+                                                if (debtType == DebtType.LENT) "অ্যাকাউন্ট ব্যালেন্স থেকে কর্তন করুন" else "অ্যাকাউন্টে টাকা যোগ করুন"
+                                            } else {
+                                                if (debtType == DebtType.LENT) "Deduct from account balance" else "Add to account balance"
+                                            },
+                                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                            color = textPrimary
+                                        )
+                                    }
+
+                                    if (adjustAccountBalance) {
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Text(
+                                            text = if (isBangla) "অ্যাকাউন্ট নির্বাচন করুন:" else "Select Account:",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = activeAccent
+                                        )
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            accounts.take(3).forEach { acc ->
+                                                val isSelected = selectedAccountId == acc.id || (selectedAccountId == null && acc == accounts.first())
+                                                Surface(
+                                                    onClick = { selectedAccountId = acc.id },
+                                                    shape = RoundedCornerShape(14.dp),
+                                                    color = if (isSelected) (if (isDark) Color(0xFF0F265C) else Color(0xFFEBF4FF)) else cardBg,
+                                                    border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, if (isSelected) activeAccent else cardBorder),
+                                                    modifier = Modifier.bounceClick()
+                                                ) {
+                                                    Text(
+                                                        text = acc.name,
+                                                        fontSize = 12.sp,
+                                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                                        color = if (isSelected) activeAccent else textPrimary,
+                                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                                    )
+                                                }
                                             }
                                         }
+                                        Spacer(modifier = Modifier.height(4.dp))
                                     }
                                 }
                             }
@@ -1239,6 +1265,7 @@ private fun AddDebtDialog(
                     }
                 }
 
+                // FIXED FOOTER: Inline Error + Cancel / Save Buttons (Always visible without scrolling)
                 AnimatedVisibility(
                     visible = errorMessage != null,
                     enter = fadeIn(),
@@ -1247,31 +1274,28 @@ private fun AddDebtDialog(
                     Text(
                         text = errorMessage ?: "",
                         color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                        modifier = Modifier.padding(top = 10.dp, start = 8.dp)
+                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                        modifier = Modifier.padding(top = 8.dp, start = 6.dp)
                     )
                 }
 
-                Spacer(modifier = Modifier.height(30.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
-                // ACTION BUTTONS
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // CANCEL
                     Surface(
                         onClick = { if (!isSubmitting) onDismiss() },
-                        shape = RoundedCornerShape(28.dp),
+                        shape = RoundedCornerShape(24.dp),
                         color = cardBg,
-                        border = BorderStroke(2.dp, brandBlue),
+                        border = BorderStroke(1.5.dp, activeAccent),
                         shadowElevation = 0.dp,
                         modifier = Modifier
                             .weight(1f)
-                            .height(56.dp)
+                            .height(48.dp)
                             .bounceClick()
                     ) {
                         Row(
@@ -1279,12 +1303,11 @@ private fun AddDebtDialog(
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.Cancel, "Cancel", tint = activeAccent, modifier = Modifier.size(20.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Icon(Icons.Default.Cancel, "Cancel", tint = activeAccent, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Cancel",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp),
-                                color = activeAccent
+                                text = appString(StringKeys.CANCEL),
+                                style = TextStyle(fontWeight = FontWeight.Bold, fontSize = 15.sp, color = activeAccent)
                             )
                         }
                     }
@@ -1295,13 +1318,13 @@ private fun AddDebtDialog(
                             if (isSubmitting) return@Surface
 
                             if (personName.trim().isBlank()) {
-                                errorMessage = "Please enter person's name."
+                                errorMessage = if (isBangla) "অনুগ্রহ করে ব্যক্তির নাম লিখুন।" else "Please enter person's name."
                                 return@Surface
                             }
 
                             val amt = amountText.toDoubleOrNull()
                             if (amt == null || amt <= 0.0) {
-                                errorMessage = "Please enter a valid amount."
+                                errorMessage = if (isBangla) "অনুগ্রহ করে সঠিক পরিমাণ লিখুন।" else "Please enter a valid amount."
                                 return@Surface
                             }
 
@@ -1320,13 +1343,14 @@ private fun AddDebtDialog(
                             onSave(newDebt, accId)
                         },
                         enabled = !isSubmitting,
-                        shape = RoundedCornerShape(28.dp),
+                        shape = RoundedCornerShape(24.dp),
                         color = Color.Transparent,
                         shadowElevation = 0.dp,
                         modifier = Modifier
                             .weight(1f)
-                            .height(56.dp)
+                            .height(48.dp)
                             .bounceClick()
+                            .testTag("save_debt_button")
                     ) {
                         Box(
                             modifier = Modifier
@@ -1335,18 +1359,17 @@ private fun AddDebtDialog(
                             contentAlignment = Alignment.Center
                         ) {
                             if (isSubmitting) {
-                                CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
+                                CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
                             } else {
                                 Row(
                                     horizontalArrangement = Arrangement.Center,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(Icons.Default.Save, "Save", tint = Color.White, modifier = Modifier.size(20.dp))
-                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Icon(Icons.Default.Save, "Save", tint = Color.White, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
                                     Text(
-                                        text = "Save Record",
-                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp),
-                                        color = Color.White
+                                        text = appString(StringKeys.SAVE),
+                                        style = TextStyle(fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color.White)
                                     )
                                 }
                             }
@@ -1379,23 +1402,23 @@ private fun DebtInputField(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(18.dp),
         color = cardBg,
-        border = BorderStroke(if (isFocused) 2.dp else 1.2.dp, if (isFocused) activeAccent else cardBorder),
+        border = BorderStroke(if (isFocused) 2.dp else 1.dp, if (isFocused) activeAccent else cardBorder),
         shadowElevation = 0.dp,
         modifier = modifier
             .fillMaxWidth()
-            .height(68.dp)
+            .height(52.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 14.dp),
+                .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(46.dp)
+                    .size(36.dp)
                     .clip(CircleShape)
                     .background(badgeBg),
                 contentAlignment = Alignment.Center
@@ -1403,7 +1426,7 @@ private fun DebtInputField(
                 icon()
             }
 
-            Spacer(modifier = Modifier.width(14.dp))
+            Spacer(modifier = Modifier.width(10.dp))
 
             Box(modifier = Modifier.weight(1f)) {
                 content()
@@ -1421,6 +1444,9 @@ private fun RecordRepaymentDialog(
     onDismiss: () -> Unit,
     onConfirm: (Double, String?) -> Unit
 ) {
+    val language = LocalAppLanguage.current
+    val currency = LocalAppCurrency.current
+    val isBangla = language == AppLanguage.BANGLA
     val remaining = (debt.amount - debt.repaidAmount).coerceAtLeast(0.0)
     var repayAmountText by remember { mutableStateOf(if (remaining > 0) remaining.toInt().toString() else "") }
     var selectedAccountId by remember { mutableStateOf<String?>(accounts.firstOrNull()?.id) }
@@ -1430,21 +1456,30 @@ private fun RecordRepaymentDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "পরিশোধ / জমার হিসাব",
+                text = appString(StringKeys.REPAY_TITLE),
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
             )
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = "${debt.personName}-এর বাকি আছে: ৳ ${remaining.toInt()}",
+                    text = if (isBangla) {
+                        "${debt.personName}-এর বাকি আছে: ${formatBdt(remaining, language)}"
+                    } else {
+                        "Remaining for ${debt.personName}: ${formatBdt(remaining, language)}"
+                    },
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
                 )
 
                 OutlinedTextField(
                     value = repayAmountText,
                     onValueChange = { repayAmountText = it.filter { char -> char.isDigit() || char == '.' } },
-                    label = { Text("পরিশোধের পরিমাণ (৳ BDT)") },
+                    label = {
+                        Text(
+                            if (isBangla) "পরিশোধের পরিমাণ (${currency.symbol} ${currency.code})"
+                            else "Payment Amount (${currency.symbol} ${currency.code})"
+                        )
+                    },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -1461,7 +1496,11 @@ private fun RecordRepaymentDialog(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = if (debt.type == DebtType.LENT.name) "টাকা ওয়ালেট অ্যাকাউন্টে যোগ করুন" else "টাকা ওয়ালেট অ্যাকাউন্ট থেকে কাটুন",
+                            text = if (isBangla) {
+                                if (debt.type == DebtType.LENT.name) "টাকা ওয়ালেট অ্যাকাউন্টে যোগ করুন" else "টাকা ওয়ালেট অ্যাকাউন্ট থেকে কাটুন"
+                            } else {
+                                if (debt.type == DebtType.LENT.name) "Add to wallet account" else "Deduct from wallet account"
+                            },
                             style = MaterialTheme.typography.bodySmall
                         )
                     }

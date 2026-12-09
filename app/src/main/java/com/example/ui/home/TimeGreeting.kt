@@ -432,7 +432,8 @@ fun TimeBasedGreetingHeader(
                     .clip(CircleShape)
                     .background(if (isDark) Color(0xFF0C1A38) else Color(0xFFDBEAFE))
                     .border(1.dp, if (isDark) Color(0xFF1E3A8A) else Color(0xFFBFDBFE), CircleShape)
-                    .bounceClick(scaleDown = 0.9f) { onOpenSettings() },
+                    .bounceClick(scaleDown = 0.9f) { onOpenSettings() }
+                    .testTag("header_settings_button"),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(

@@ -18,6 +18,44 @@
       },
       "required": ["displayName", "currency", "language", "themeMode"]
     },
+    "UserSubscription": {
+      "title": "UserSubscription",
+      "description": "Server-validated user subscription and 7-day free trial status that never resets on login",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the subscription owner" },
+        "email": { "type": "string", "description": "Verified Google email address" },
+        "planType": { "type": "string", "description": "FREE_TRIAL or PREMIUM_YEARLY" },
+        "status": { "type": "string", "description": "ACTIVE or EXPIRED" },
+        "trialUsed": { "type": "boolean", "description": "True once the 7-day free trial has been provisioned" },
+        "durationDays": { "type": "number", "description": "7 for Free Trial or 365 for 1-Year Premium" },
+        "activationCode": { "type": "string", "description": "Redeemed one-time activation code" },
+        "trialStartedAt": { "type": "string", "format": "date-time", "description": "Immutable server timestamp when trial started" },
+        "activatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp when 1-Year Premium code was redeemed" },
+        "expiresAt": { "type": "string", "format": "date-time", "description": "Exact subscription expiration date and time" },
+        "lastSyncedAt": { "type": "string", "format": "date-time", "description": "Last server clock verification timestamp" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp" }
+      },
+      "required": ["userId", "email", "planType", "status", "trialUsed", "durationDays", "trialStartedAt", "expiresAt", "createdAt", "updatedAt"]
+    },
+    "ActivationCode": {
+      "title": "ActivationCode",
+      "description": "Unique one-time activation code locked to a specific verified Gmail account for 1-Year Premium (49 BDT)",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "description": "Unique uppercase activation code matching document ID" },
+        "allowedEmail": { "type": "string", "description": "Verified Gmail address authorized to redeem this code" },
+        "planType": { "type": "string", "description": "PREMIUM_YEARLY" },
+        "durationDays": { "type": "number", "description": "365" },
+        "isUsed": { "type": "boolean", "description": "True once redeemed" },
+        "usedByUid": { "type": "string", "description": "UID of the redeeming user" },
+        "usedByEmail": { "type": "string", "description": "Verified email of the redeeming user" },
+        "usedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of redemption" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" }
+      },
+      "required": ["code", "allowedEmail", "planType", "durationDays", "isUsed", "createdAt"]
+    },
     "Account": {
       "title": "Account",
       "description": "Financial account or mobile wallet (e.g. Bank, Cash, bKash, Nagad, Rocket, or custom bank)",
@@ -140,6 +178,14 @@
     "/users/{userId}": {
       "schema": "UserProfile",
       "description": "User profile settings document"
+    },
+    "/users/{userId}/subscription/{docId}": {
+      "schema": "UserSubscription",
+      "description": "User subscription and free trial state (document ID: current)"
+    },
+    "/activation_codes/{codeId}": {
+      "schema": "ActivationCode",
+      "description": "One-time Gmail-locked activation codes for 1-Year Premium"
     },
     "/users/{userId}/accounts/{accountId}": {
       "schema": "Account",

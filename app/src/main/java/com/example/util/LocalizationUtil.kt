@@ -239,6 +239,11 @@ object StringKeys {
     const val RENTAL_COST = "rental_cost"
     const val OTHERS = "others"
     const val EMPTY_STATE_HINT = "empty_state_hint"
+
+    // Premium Subscription
+    const val PREMIUM = "premium"
+    const val PREMIUM_MEMBERSHIP = "premium_membership"
+    const val SUBSCRIPTION_STATUS = "subscription_status"
 }
 
 // 1. English Translations (en)
@@ -370,7 +375,10 @@ private val enStrings = mapOf(
     StringKeys.FAMILY to "Family",
     StringKeys.RENTAL_COST to "Rental cost",
     StringKeys.OTHERS to "Others",
-    StringKeys.EMPTY_STATE_HINT to "Clean start! Add your own accounts and transactions."
+    StringKeys.EMPTY_STATE_HINT to "Clean start! Add your own accounts and transactions.",
+    StringKeys.PREMIUM to "Premium",
+    StringKeys.PREMIUM_MEMBERSHIP to "Premium Membership",
+    StringKeys.SUBSCRIPTION_STATUS to "Subscription Status"
 )
 
 // 2. Bangla Translations (bn)
@@ -502,7 +510,10 @@ private val bnStrings = mapOf(
     StringKeys.FAMILY to "পরিবার",
     StringKeys.RENTAL_COST to "ভাড়া",
     StringKeys.OTHERS to "অন্যান্য",
-    StringKeys.EMPTY_STATE_HINT to "সম্পূর্ণ পরিষ্কার! আপনার নিজস্ব অ্যাকাউন্ট ও হিসাব যোগ করুন।"
+    StringKeys.EMPTY_STATE_HINT to "সম্পূর্ণ পরিষ্কার! আপনার নিজস্ব অ্যাকাউন্ট ও হিসাব যোগ করুন।",
+    StringKeys.PREMIUM to "প্রিমিয়াম",
+    StringKeys.PREMIUM_MEMBERSHIP to "প্রিমিয়াম মেম্বারশিপ",
+    StringKeys.SUBSCRIPTION_STATUS to "সাবস্ক্রিপশন স্ট্যাটাস"
 )
 
 // 3. Arabic Translations (ar)

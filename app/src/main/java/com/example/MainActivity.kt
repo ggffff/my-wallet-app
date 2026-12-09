@@ -49,6 +49,7 @@ import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.WorkspacePremium
 import com.example.ui.theme.LocalAppTheme
 import com.example.ui.theme.midnightAppBackground
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -121,6 +122,10 @@ import com.example.ui.reports.ReportsScreen
 import com.example.ui.settings.SettingsScreen
 import com.example.ui.splash.SplashScreen
 import com.example.ui.statements.StatementsScreen
+import com.example.ui.subscription.PremiumMembershipScreen
+import com.example.ui.subscription.SubscriptionStatusScreen
+import com.example.ui.subscription.SubscriptionViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.MyWalletTheme
 import com.example.ui.theme.PremiumBlue
@@ -145,14 +150,16 @@ enum class Screen {
     HOME,
     ACCOUNTS,
     REPORTS,
-    SETTINGS,
+    PREMIUM_MEMBERSHIP,
     // Working Sub-screens
+    SETTINGS,
     TRANSACTIONS,
     GOALS,
     BILLS,
     DEBTS,
     HABITS,
-    CHATBOT
+    CHATBOT,
+    SUBSCRIPTION_STATUS
 }
 
 class MainActivity : ComponentActivity() {
@@ -387,7 +394,19 @@ fun MainWalletApp(
         }
     }
 
+    val subscriptionViewModel: SubscriptionViewModel = viewModel(
+        key = "sub_$currentUserId",
+        factory = SubscriptionViewModel.Factory(context, currentUserId)
+    )
+    val subscriptionState by subscriptionViewModel.subscriptionState.collectAsStateWithLifecycle()
+    val redemptionState by subscriptionViewModel.redemptionState.collectAsStateWithLifecycle()
+    val isSubscriptionRefreshing by subscriptionViewModel.isRefreshing.collectAsStateWithLifecycle()
+    val adminIssuedCodes by subscriptionViewModel.adminIssuedCodes.collectAsStateWithLifecycle()
+    val adminActionMessage by subscriptionViewModel.adminActionMessage.collectAsStateWithLifecycle()
+
     var currentScreen by remember { mutableStateOf(Screen.HOME) }
+    var subscriptionOriginScreen by remember { mutableStateOf(Screen.HOME) }
+    var returnToMembershipFromStatus by remember { mutableStateOf(false) }
     val saveableStateHolder = rememberSaveableStateHolder()
     val homeNativeAd = if (com.example.ui.ads.AdMobConfig.ADS_ENABLED) rememberHomeNativeAd() else null
     val bannerController = if (com.example.ui.ads.AdMobConfig.ADS_ENABLED) rememberAdMobBannerController() else null
@@ -395,13 +414,54 @@ fun MainWalletApp(
     val onNavigateHome = remember { { currentScreen = Screen.HOME } }
     val onNavigateAccounts = remember { { currentScreen = Screen.ACCOUNTS } }
     val onNavigateReports = remember { { currentScreen = Screen.REPORTS } }
-    val onNavigateSettings = remember { { currentScreen = Screen.SETTINGS } }
+    val onNavigateSettings: () -> Unit = remember {
+        {
+            if (currentScreen != Screen.SETTINGS) {
+                subscriptionOriginScreen = currentScreen
+            }
+            currentScreen = Screen.SETTINGS
+        }
+    }
     val onNavigateTransactions = remember { { currentScreen = Screen.TRANSACTIONS } }
     val onNavigateGoals = remember { { currentScreen = Screen.GOALS } }
     val onNavigateBills = remember { { currentScreen = Screen.BILLS } }
     val onNavigateDebts = remember { { currentScreen = Screen.DEBTS } }
     val onNavigateHabits = remember { { currentScreen = Screen.HABITS } }
     val onNavigateChatbot = remember { { currentScreen = Screen.CHATBOT } }
+    val onNavigatePremiumMembership: () -> Unit = remember {
+        {
+            if (currentScreen != Screen.SUBSCRIPTION_STATUS && currentScreen != Screen.PREMIUM_MEMBERSHIP) {
+                subscriptionOriginScreen = currentScreen
+            }
+            returnToMembershipFromStatus = false
+            currentScreen = Screen.PREMIUM_MEMBERSHIP
+        }
+    }
+    val onNavigateSubscriptionStatus: () -> Unit = remember {
+        {
+            returnToMembershipFromStatus = currentScreen == Screen.PREMIUM_MEMBERSHIP
+            if (currentScreen != Screen.PREMIUM_MEMBERSHIP && currentScreen != Screen.SUBSCRIPTION_STATUS) {
+                subscriptionOriginScreen = currentScreen
+            }
+            currentScreen = Screen.SUBSCRIPTION_STATUS
+        }
+    }
+    val onNavigateBackFromSubScreen: () -> Unit = remember {
+        {
+            when (currentScreen) {
+                Screen.SUBSCRIPTION_STATUS -> {
+                    currentScreen = if (returnToMembershipFromStatus) {
+                        returnToMembershipFromStatus = false
+                        Screen.PREMIUM_MEMBERSHIP
+                    } else {
+                        subscriptionOriginScreen
+                    }
+                }
+                Screen.SETTINGS -> currentScreen = subscriptionOriginScreen
+                else -> currentScreen = Screen.HOME
+            }
+        }
+    }
 
     // Dialog states
     var showAddAccountDialog by remember { mutableStateOf(false) }
@@ -537,11 +597,12 @@ fun MainWalletApp(
     val onAddDebtCallback: (Debt, String?) -> Unit = remember(coroutineScope, repository, snackbarHostState) {
         { newDebt, accId ->
             coroutineScope.launch {
+                val isBn = latestAppLanguage == AppLanguage.BANGLA
                 try {
                     repository.addDebt(newDebt, accId)
-                    snackbarHostState.showSnackbar("হিসাব সফলভাবে সংরক্ষিত হয়েছে")
+                    snackbarHostState.showSnackbar(if (isBn) "হিসাব সফলভাবে সংরক্ষিত হয়েছে" else "Debt record saved")
                 } catch (e: Exception) {
-                    snackbarHostState.showSnackbar("ব্যর্থ হয়েছে: ${e.message}")
+                    snackbarHostState.showSnackbar(if (isBn) "ব্যর্থ হয়েছে: ${e.message}" else "Failed: ${e.message}")
                 }
             }
         }
@@ -550,11 +611,12 @@ fun MainWalletApp(
     val onRecordRepaymentCallback: (Debt, Double, String?) -> Unit = remember(coroutineScope, repository, snackbarHostState) {
         { debt, repayAmt, accId ->
             coroutineScope.launch {
+                val isBn = latestAppLanguage == AppLanguage.BANGLA
                 try {
                     repository.recordDebtRepayment(debt, repayAmt, accId)
-                    snackbarHostState.showSnackbar("পরিশোধ রেকর্ড সফল হয়েছে")
+                    snackbarHostState.showSnackbar(if (isBn) "পরিশোধ রেকর্ড সফল হয়েছে" else "Payment recorded")
                 } catch (e: Exception) {
-                    snackbarHostState.showSnackbar("ব্যর্থ হয়েছে: ${e.message}")
+                    snackbarHostState.showSnackbar(if (isBn) "ব্যর্থ হয়েছে: ${e.message}" else "Failed: ${e.message}")
                 }
             }
         }
@@ -563,11 +625,12 @@ fun MainWalletApp(
     val onDeleteDebtCallback: (Debt) -> Unit = remember(coroutineScope, repository, snackbarHostState) {
         { debt ->
             coroutineScope.launch {
+                val isBn = latestAppLanguage == AppLanguage.BANGLA
                 try {
                     repository.deleteDebt(debt.id)
-                    snackbarHostState.showSnackbar("হিসাব মুছে ফেলা হয়েছে")
+                    snackbarHostState.showSnackbar(if (isBn) "হিসাব মুছে ফেলা হয়েছে" else "Debt record deleted")
                 } catch (e: Exception) {
-                    snackbarHostState.showSnackbar("ব্যর্থ হয়েছে: ${e.message}")
+                    snackbarHostState.showSnackbar(if (isBn) "ব্যর্থ হয়েছে: ${e.message}" else "Failed: ${e.message}")
                 }
             }
         }
@@ -576,11 +639,12 @@ fun MainWalletApp(
     val onAddHabitCallback: (HabitRoutine) -> Unit = remember(coroutineScope, repository, snackbarHostState) {
         { newHabit ->
             coroutineScope.launch {
+                val isBn = latestAppLanguage == AppLanguage.BANGLA
                 try {
                     repository.addHabit(newHabit)
-                    snackbarHostState.showSnackbar("নতুন রুটিন সংরক্ষিত হয়েছে")
+                    snackbarHostState.showSnackbar(if (isBn) "নতুন রুটিন সংরক্ষিত হয়েছে" else "Routine saved")
                 } catch (e: Exception) {
-                    snackbarHostState.showSnackbar("ব্যর্থ হয়েছে: ${e.message}")
+                    snackbarHostState.showSnackbar(if (isBn) "ব্যর্থ হয়েছে: ${e.message}" else "Failed: ${e.message}")
                 }
             }
         }
@@ -589,11 +653,15 @@ fun MainWalletApp(
     val onMarkHabitCompletedCallback: (HabitRoutine, String?, String?) -> Unit = remember(coroutineScope, repository, snackbarHostState) {
         { habit, compDate, costAccId ->
             coroutineScope.launch {
+                val isBn = latestAppLanguage == AppLanguage.BANGLA
                 try {
                     repository.markHabitCompleted(habit, compDate, costAccId)
-                    snackbarHostState.showSnackbar("রুটিন সম্পন্ন হয়েছে এবং পরবর্তী তারিখ সেট করা হয়েছে!")
+                    snackbarHostState.showSnackbar(
+                        if (isBn) "রুটিন সম্পন্ন হয়েছে এবং পরবর্তী তারিখ সেট করা হয়েছে!"
+                        else "Routine completed and next due date scheduled"
+                    )
                 } catch (e: Exception) {
-                    snackbarHostState.showSnackbar("ব্যর্থ হয়েছে: ${e.message}")
+                    snackbarHostState.showSnackbar(if (isBn) "ব্যর্থ হয়েছে: ${e.message}" else "Failed: ${e.message}")
                 }
             }
         }
@@ -602,27 +670,30 @@ fun MainWalletApp(
     val onDeleteHabitCallback: (HabitRoutine) -> Unit = remember(coroutineScope, repository, snackbarHostState) {
         { habit ->
             coroutineScope.launch {
+                val isBn = latestAppLanguage == AppLanguage.BANGLA
                 try {
                     repository.deleteHabit(habit.id)
-                    snackbarHostState.showSnackbar("রুটিন মুছে ফেলা হয়েছে")
+                    snackbarHostState.showSnackbar(if (isBn) "রুটিন মুছে ফেলা হয়েছে" else "Routine deleted")
                 } catch (e: Exception) {
-                    snackbarHostState.showSnackbar("ব্যর্থ হয়েছে: ${e.message}")
+                    snackbarHostState.showSnackbar(if (isBn) "ব্যর্থ হয়েছে: ${e.message}" else "Failed: ${e.message}")
                 }
             }
         }
     }
 
-    // System BackHandler returns to Home from any tab or sub-screen
+    // System BackHandler returns to origin screen or Home from any tab or sub-screen
     BackHandler(enabled = currentScreen != Screen.HOME) {
-        currentScreen = Screen.HOME
+        onNavigateBackFromSubScreen()
     }
 
-    val isSubScreen = currentScreen == Screen.TRANSACTIONS ||
+    val isSubScreen = currentScreen == Screen.SETTINGS ||
+            currentScreen == Screen.TRANSACTIONS ||
             currentScreen == Screen.GOALS ||
             currentScreen == Screen.BILLS ||
             currentScreen == Screen.DEBTS ||
             currentScreen == Screen.HABITS ||
-            currentScreen == Screen.CHATBOT
+            currentScreen == Screen.CHATBOT ||
+            currentScreen == Screen.SUBSCRIPTION_STATUS
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -643,21 +714,23 @@ fun MainWalletApp(
                                 Screen.DEBTS -> appString(StringKeys.DEBTS)
                                 Screen.HABITS -> appString(StringKeys.HABITS)
                                 Screen.CHATBOT -> appString(StringKeys.CHATBOT)
+                                Screen.PREMIUM_MEMBERSHIP -> appString(StringKeys.PREMIUM_MEMBERSHIP)
+                                Screen.SUBSCRIPTION_STATUS -> appString(StringKeys.SUBSCRIPTION_STATUS)
                             },
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
                         )
                     },
                     navigationIcon = {
                         if (isSubScreen) {
-                            IconButton(onClick = { currentScreen = Screen.HOME }) {
+                            IconButton(onClick = onNavigateBackFromSubScreen) {
                                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                             }
                         }
                     },
                     actions = {
-                        if (!isSubScreen && currentScreen != Screen.SETTINGS) {
+                        if (!isSubScreen) {
                             IconButton(
-                                onClick = { currentScreen = Screen.SETTINGS },
+                                onClick = onNavigateSettings,
                                 modifier = Modifier.bounceClick(scaleDown = 0.9f)
                             ) {
                                 Icon(
@@ -743,12 +816,12 @@ fun MainWalletApp(
                                 label = appString(StringKeys.REPORTS)
                             )
 
-                            // 4. Settings
+                            // 4. Premium Membership
                             PremiumBottomNavItem(
-                                selected = currentScreen == Screen.SETTINGS,
-                                onClick = onNavigateSettings,
-                                icon = Icons.Default.Settings,
-                                label = appString(StringKeys.SETTINGS)
+                                selected = currentScreen == Screen.PREMIUM_MEMBERSHIP,
+                                onClick = onNavigatePremiumMembership,
+                                icon = Icons.Default.WorkspacePremium,
+                                label = appString(StringKeys.PREMIUM)
                             )
                         }
                     }
@@ -839,7 +912,10 @@ fun MainWalletApp(
                         onOpenBills = onNavigateBills,
                         onOpenDebts = onNavigateDebts,
                         onOpenHabits = onNavigateHabits,
-                        onLinkPhoneNumber = onLinkPhoneCallback
+                        onLinkPhoneNumber = onLinkPhoneCallback,
+                        subscriptionState = subscriptionState,
+                        onOpenPremiumMembership = onNavigatePremiumMembership,
+                        onOpenSubscriptionStatus = onNavigateSubscriptionStatus
                     )
                     Screen.TRANSACTIONS -> StatementsScreen(
                         transactions = transactions,
@@ -879,6 +955,29 @@ fun MainWalletApp(
                         transactions = transactions,
                         goals = goals,
                         bills = bills
+                    )
+                    Screen.PREMIUM_MEMBERSHIP -> PremiumMembershipScreen(
+                        subscriptionState = subscriptionState,
+                        redemptionState = redemptionState,
+                        verifiedEmail = subscriptionViewModel.verifiedEmail,
+                        userId = currentUserId,
+                        isAdmin = subscriptionViewModel.isAdmin,
+                        adminIssuedCodes = adminIssuedCodes,
+                        adminActionMessage = adminActionMessage,
+                        onRedeemCode = subscriptionViewModel::redeemActivationCode,
+                        onResetRedemptionFeedback = subscriptionViewModel::resetRedemptionFeedback,
+                        onIssueAdminCode = subscriptionViewModel::issueCodeForGmail,
+                        onOpenSubscriptionStatus = onNavigateSubscriptionStatus,
+                        onRequireGoogleSignIn = onSignOut
+                    )
+                    Screen.SUBSCRIPTION_STATUS -> SubscriptionStatusScreen(
+                        subscriptionState = subscriptionState,
+                        verifiedEmail = subscriptionViewModel.verifiedEmail,
+                        userId = currentUserId,
+                        isRefreshing = isSubscriptionRefreshing,
+                        onRefreshFromServer = subscriptionViewModel::refreshFromServer,
+                        onOpenPremiumMembership = onNavigatePremiumMembership,
+                        onRequireGoogleSignIn = onSignOut
                     )
                 }
                 }

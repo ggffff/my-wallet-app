@@ -101,7 +101,6 @@ import com.example.util.appString
 import com.example.util.formatBdt
 import com.example.util.formatCurrency
 import com.example.util.getString
-import com.example.util.getString
 import com.example.ui.ads.AdMobBanner
 import com.example.ui.ads.AdMobBannerController
 import com.example.ui.ads.AdMobNativeAdCard
@@ -234,7 +233,7 @@ fun HomeScreen(
                 .testTag("home_screen"),
             contentPadding = PaddingValues(bottom = 12.dp)
         ) {
-            // 1. Top Header: My Wallet title, Greeting, Sun/Moon, Notification and Settings Icons
+            // 1. Top Header: My Wallet title, Greeting, Notification and Settings Icons
             item(key = "home_header") {
                 TimeBasedGreetingHeader(
                     userProfile = userProfile,
