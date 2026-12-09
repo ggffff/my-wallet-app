@@ -729,6 +729,20 @@ fun AuthScreen(
                             )
                         }
                     }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Text(
+                        text = if (currentLanguage == AppLanguage.BANGLADESH) {
+                            "গেস্ট মোডে কোনো হিসাব সেভ হবে না — অ্যাপ থেকে বের হলে সব মুছে যাবে"
+                        } else {
+                            "Guest mode does not save data — entries clear when you exit the app"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 8.dp)
+                    )
                 }
             }
         }

@@ -156,6 +156,8 @@ private val HabitIntervalOptions = listOf(
 fun HabitsScreen(
     habits: List<HabitRoutine>,
     accounts: List<Account>,
+    canAddMore: Boolean = true,
+    onLimitReached: () -> Unit = {},
     onAddHabit: (HabitRoutine) -> Unit,
     onMarkCompleted: (HabitRoutine, String?, String?) -> Unit,
     onDeleteHabit: (HabitRoutine) -> Unit
@@ -367,7 +369,13 @@ fun HabitsScreen(
 
         // Floating Action Button
         FloatingActionButton(
-            onClick = { showAddDialog = true },
+            onClick = {
+                if (canAddMore) {
+                    showAddDialog = true
+                } else {
+                    onLimitReached()
+                }
+            },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(24.dp)

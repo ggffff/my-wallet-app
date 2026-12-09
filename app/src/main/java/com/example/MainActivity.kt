@@ -122,6 +122,7 @@ import com.example.ui.reports.ReportsScreen
 import com.example.ui.settings.SettingsScreen
 import com.example.ui.splash.SplashScreen
 import com.example.ui.statements.StatementsScreen
+import com.example.ui.subscription.FreeLimitReachedDialog
 import com.example.ui.subscription.PremiumMembershipScreen
 import com.example.ui.subscription.SubscriptionStatusScreen
 import com.example.ui.subscription.SubscriptionViewModel
@@ -133,9 +134,11 @@ import com.example.ui.theme.PremiumPink
 import com.example.ui.theme.PureWhite
 import com.example.util.AppCurrency
 import com.example.util.AppLanguage
+import com.example.util.LimitedFeatureType
 import com.example.util.LocalAppCurrency
 import com.example.util.LocalAppLanguage
 import com.example.util.StringKeys
+import com.example.util.SubscriptionConfig
 import com.example.util.appString
 import com.example.util.configureAppCheck
 import com.google.firebase.Firebase
@@ -196,10 +199,17 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        // Ensure Guest Mode never persists across app exits
+        WalletRepository.resetGuestSession()
+
         setContent {
             val systemDark = isSystemInDarkTheme()
             val context = LocalContext.current
-            val prefs = remember { context.getSharedPreferences("wallet_prefs", Context.MODE_PRIVATE) }
+            val prefs = remember {
+                context.getSharedPreferences("wallet_prefs", Context.MODE_PRIVATE).also {
+                    it.edit().remove("guest_mode_enabled").apply()
+                }
+            }
             val savedThemeId = remember {
                 val existing = prefs.getString("selected_theme", null)
                 if (existing == null) {
@@ -216,7 +226,7 @@ class MainActivity : ComponentActivity() {
             val savedCurrencyCode = remember { prefs.getString("selected_currency", AppCurrency.BDT.code) ?: AppCurrency.BDT.code }
             var appCurrency by remember { mutableStateOf(AppCurrency.fromCode(savedCurrencyCode)) }
 
-            var isGuestMode by remember { mutableStateOf(prefs.getBoolean("guest_mode_enabled", false)) }
+            var isGuestMode by remember { mutableStateOf(false) }
 
             MyWalletTheme(appTheme = currentTheme, darkTheme = isDarkTheme) {
                 CompositionLocalProvider(
@@ -263,17 +273,19 @@ class MainActivity : ComponentActivity() {
                                 onAuthSuccess = {
                                     val user = Firebase.auth.currentUser ?: auth?.currentUser
                                     Log.d("MainActivity", "Google sign-in succeeded, entering Dashboard directly: ${user?.uid}")
+                                    WalletRepository.resetGuestSession()
                                     isGuestMode = false
                                     prefs.edit()
-                                        .putBoolean("guest_mode_enabled", false)
+                                        .remove("guest_mode_enabled")
                                         .putString("selected_theme", currentTheme.id)
                                         .apply()
                                     currentUser = user
                                 },
                                 onExploreAsGuest = {
+                                    WalletRepository.resetGuestSession()
                                     isGuestMode = true
                                     prefs.edit()
-                                        .putBoolean("guest_mode_enabled", true)
+                                        .remove("guest_mode_enabled")
                                         .putString("selected_theme", currentTheme.id)
                                         .apply()
                                 },
@@ -315,8 +327,9 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onSignOut = {
                                     signOut(this@MainActivity) {
+                                        WalletRepository.resetGuestSession()
                                         isGuestMode = false
-                                        prefs.edit().putBoolean("guest_mode_enabled", false).apply()
+                                        prefs.edit().remove("guest_mode_enabled").apply()
                                         currentUser = null
                                     }
                                 }
@@ -326,6 +339,13 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onDestroy() {
+        if (isFinishing) {
+            WalletRepository.resetGuestSession()
+        }
+        super.onDestroy()
     }
 }
 
@@ -404,6 +424,26 @@ fun MainWalletApp(
     val adminIssuedCodes by subscriptionViewModel.adminIssuedCodes.collectAsStateWithLifecycle()
     val adminActionMessage by subscriptionViewModel.adminActionMessage.collectAsStateWithLifecycle()
 
+    val isGuestUser = currentUserId == "guest_local"
+    val hasUnlimitedAccess = subscriptionState.hasUnlimitedAccess()
+    val latestHasUnlimitedAccess by rememberUpdatedState(hasUnlimitedAccess)
+    val latestAccountsSize by rememberUpdatedState(accounts.size)
+    val latestTransactionsSize by rememberUpdatedState(transactions.size)
+    val latestGoalsSize by rememberUpdatedState(goals.size)
+    val latestBillsSize by rememberUpdatedState(bills.size)
+    val latestDebtsSize by rememberUpdatedState(debts.size)
+    val latestHabitsSize by rememberUpdatedState(habits.size)
+
+    LaunchedEffect(isGuestUser) {
+        if (isGuestUser) {
+            val isBn = latestAppLanguage == AppLanguage.BANGLADESH
+            snackbarHostState.showSnackbar(
+                if (isBn) "গেস্ট মোড: কোনো হিসাব সেভ হবে না — অ্যাপ থেকে বের হলে সব মুছে যাবে।"
+                else "Guest mode: Entries are not saved and will clear when you exit the app."
+            )
+        }
+    }
+
     var currentScreen by remember { mutableStateOf(Screen.HOME) }
     var subscriptionOriginScreen by remember { mutableStateOf(Screen.HOME) }
     var returnToMembershipFromStatus by remember { mutableStateOf(false) }
@@ -469,22 +509,55 @@ fun MainWalletApp(
     var transactionDialogType by remember { mutableStateOf(TransactionType.SPENT) }
     var showAddGoalDialog by remember { mutableStateOf(false) }
     var showAddBillDialog by remember { mutableStateOf(false) }
+    var limitReachedFeature by remember { mutableStateOf<LimitedFeatureType?>(null) }
 
-    val onOpenAddAccountDialog = remember { { showAddAccountDialog = true } }
+    val onOpenAddAccountDialog = remember {
+        {
+            if (!latestHasUnlimitedAccess && latestAccountsSize >= SubscriptionConfig.MAX_FREE_ACCOUNTS) {
+                limitReachedFeature = LimitedFeatureType.ACCOUNTS
+            } else {
+                showAddAccountDialog = true
+            }
+        }
+    }
     val onOpenAddTransactionWithType: (TransactionType) -> Unit = remember {
         { type ->
-            transactionDialogType = type
-            showAddTransactionDialog = true
+            if (!latestHasUnlimitedAccess && latestTransactionsSize >= SubscriptionConfig.MAX_FREE_TRANSACTIONS) {
+                limitReachedFeature = LimitedFeatureType.TRANSACTIONS
+            } else {
+                transactionDialogType = type
+                showAddTransactionDialog = true
+            }
         }
     }
     val onOpenAddSpentTransaction = remember {
         {
-            transactionDialogType = TransactionType.SPENT
-            showAddTransactionDialog = true
+            if (!latestHasUnlimitedAccess && latestTransactionsSize >= SubscriptionConfig.MAX_FREE_TRANSACTIONS) {
+                limitReachedFeature = LimitedFeatureType.TRANSACTIONS
+            } else {
+                transactionDialogType = TransactionType.SPENT
+                showAddTransactionDialog = true
+            }
         }
     }
-    val onOpenAddGoalDialog = remember { { showAddGoalDialog = true } }
-    val onOpenAddBillDialog = remember { { showAddBillDialog = true } }
+    val onOpenAddGoalDialog = remember {
+        {
+            if (!latestHasUnlimitedAccess && latestGoalsSize >= SubscriptionConfig.MAX_FREE_GOALS) {
+                limitReachedFeature = LimitedFeatureType.GOALS
+            } else {
+                showAddGoalDialog = true
+            }
+        }
+    }
+    val onOpenAddBillDialog = remember {
+        {
+            if (!latestHasUnlimitedAccess && latestBillsSize >= SubscriptionConfig.MAX_FREE_BILLS) {
+                limitReachedFeature = LimitedFeatureType.BILLS
+            } else {
+                showAddBillDialog = true
+            }
+        }
+    }
 
     val onUpdateAccountCallback: (Account) -> Unit = remember(coroutineScope, repository, snackbarHostState) {
         { updated ->
@@ -596,13 +669,17 @@ fun MainWalletApp(
 
     val onAddDebtCallback: (Debt, String?) -> Unit = remember(coroutineScope, repository, snackbarHostState) {
         { newDebt, accId ->
-            coroutineScope.launch {
-                val isBn = latestAppLanguage == AppLanguage.BANGLA
-                try {
-                    repository.addDebt(newDebt, accId)
-                    snackbarHostState.showSnackbar(if (isBn) "হিসাব সফলভাবে সংরক্ষিত হয়েছে" else "Debt record saved")
-                } catch (e: Exception) {
-                    snackbarHostState.showSnackbar(if (isBn) "ব্যর্থ হয়েছে: ${e.message}" else "Failed: ${e.message}")
+            if (!latestHasUnlimitedAccess && latestDebtsSize >= SubscriptionConfig.MAX_FREE_DEBTS) {
+                limitReachedFeature = LimitedFeatureType.DEBTS
+            } else {
+                coroutineScope.launch {
+                    val isBn = latestAppLanguage == AppLanguage.BANGLA
+                    try {
+                        repository.addDebt(newDebt, accId)
+                        snackbarHostState.showSnackbar(if (isBn) "হিসাব সফলভাবে সংরক্ষিত হয়েছে" else "Debt record saved")
+                    } catch (e: Exception) {
+                        snackbarHostState.showSnackbar(if (isBn) "ব্যর্থ হয়েছে: ${e.message}" else "Failed: ${e.message}")
+                    }
                 }
             }
         }
@@ -638,13 +715,17 @@ fun MainWalletApp(
 
     val onAddHabitCallback: (HabitRoutine) -> Unit = remember(coroutineScope, repository, snackbarHostState) {
         { newHabit ->
-            coroutineScope.launch {
-                val isBn = latestAppLanguage == AppLanguage.BANGLA
-                try {
-                    repository.addHabit(newHabit)
-                    snackbarHostState.showSnackbar(if (isBn) "নতুন রুটিন সংরক্ষিত হয়েছে" else "Routine saved")
-                } catch (e: Exception) {
-                    snackbarHostState.showSnackbar(if (isBn) "ব্যর্থ হয়েছে: ${e.message}" else "Failed: ${e.message}")
+            if (!latestHasUnlimitedAccess && latestHabitsSize >= SubscriptionConfig.MAX_FREE_HABITS) {
+                limitReachedFeature = LimitedFeatureType.HABITS
+            } else {
+                coroutineScope.launch {
+                    val isBn = latestAppLanguage == AppLanguage.BANGLA
+                    try {
+                        repository.addHabit(newHabit)
+                        snackbarHostState.showSnackbar(if (isBn) "নতুন রুটিন সংরক্ষিত হয়েছে" else "Routine saved")
+                    } catch (e: Exception) {
+                        snackbarHostState.showSnackbar(if (isBn) "ব্যর্থ হয়েছে: ${e.message}" else "Failed: ${e.message}")
+                    }
                 }
             }
         }
@@ -939,6 +1020,8 @@ fun MainWalletApp(
                     Screen.DEBTS -> DebtsScreen(
                         debts = debts,
                         accounts = accounts,
+                        canAddMore = hasUnlimitedAccess || debts.size < SubscriptionConfig.MAX_FREE_DEBTS,
+                        onLimitReached = { limitReachedFeature = LimitedFeatureType.DEBTS },
                         onAddDebt = onAddDebtCallback,
                         onRecordRepayment = onRecordRepaymentCallback,
                         onDeleteDebt = onDeleteDebtCallback
@@ -946,6 +1029,8 @@ fun MainWalletApp(
                     Screen.HABITS -> HabitsScreen(
                         habits = habits,
                         accounts = accounts,
+                        canAddMore = hasUnlimitedAccess || habits.size < SubscriptionConfig.MAX_FREE_HABITS,
+                        onLimitReached = { limitReachedFeature = LimitedFeatureType.HABITS },
                         onAddHabit = onAddHabitCallback,
                         onMarkCompleted = onMarkHabitCompletedCallback,
                         onDeleteHabit = onDeleteHabitCallback
@@ -991,13 +1076,17 @@ fun MainWalletApp(
             onDismiss = { showAddAccountDialog = false },
             onConfirm = { account ->
                 showAddAccountDialog = false
-                coroutineScope.launch {
-                    try {
-                        repository.addAccount(account)
-                        snackbarHostState.showSnackbar("Account \"${account.name}\" created")
-                    } catch (e: Exception) {
-                        Log.e("MainActivity", "Failed to add account", e)
-                        snackbarHostState.showSnackbar("Could not add account: ${e.message}")
+                if (!latestHasUnlimitedAccess && latestAccountsSize >= SubscriptionConfig.MAX_FREE_ACCOUNTS) {
+                    limitReachedFeature = LimitedFeatureType.ACCOUNTS
+                } else {
+                    coroutineScope.launch {
+                        try {
+                            repository.addAccount(account)
+                            snackbarHostState.showSnackbar("Account \"${account.name}\" created")
+                        } catch (e: Exception) {
+                            Log.e("MainActivity", "Failed to add account", e)
+                            snackbarHostState.showSnackbar("Could not add account: ${e.message}")
+                        }
                     }
                 }
             }
@@ -1010,15 +1099,19 @@ fun MainWalletApp(
             initialType = transactionDialogType,
             onDismiss = { showAddTransactionDialog = false },
             onConfirm = { txn ->
-                coroutineScope.launch {
-                    repository.addTransaction(txn)
-                    showAddTransactionDialog = false
-                    snackbarHostState.showSnackbar("Transaction \"${txn.title}\" recorded")
+                showAddTransactionDialog = false
+                if (!latestHasUnlimitedAccess && latestTransactionsSize >= SubscriptionConfig.MAX_FREE_TRANSACTIONS) {
+                    limitReachedFeature = LimitedFeatureType.TRANSACTIONS
+                } else {
+                    coroutineScope.launch {
+                        repository.addTransaction(txn)
+                        snackbarHostState.showSnackbar("Transaction \"${txn.title}\" recorded")
+                    }
                 }
             },
             onNeedAddAccount = {
                 showAddTransactionDialog = false
-                showAddAccountDialog = true
+                onOpenAddAccountDialog()
             }
         )
     }
@@ -1027,10 +1120,14 @@ fun MainWalletApp(
         AddGoalDialog(
             onDismiss = { showAddGoalDialog = false },
             onConfirm = { goal ->
-                coroutineScope.launch {
-                    repository.addGoal(goal)
-                    showAddGoalDialog = false
-                    snackbarHostState.showSnackbar("Goal \"${goal.title}\" created")
+                showAddGoalDialog = false
+                if (!latestHasUnlimitedAccess && latestGoalsSize >= SubscriptionConfig.MAX_FREE_GOALS) {
+                    limitReachedFeature = LimitedFeatureType.GOALS
+                } else {
+                    coroutineScope.launch {
+                        repository.addGoal(goal)
+                        snackbarHostState.showSnackbar("Goal \"${goal.title}\" created")
+                    }
                 }
             }
         )
@@ -1040,10 +1137,31 @@ fun MainWalletApp(
         AddBillDialog(
             onDismiss = { showAddBillDialog = false },
             onConfirm = { bill ->
-                coroutineScope.launch {
-                    repository.addBill(bill)
-                    showAddBillDialog = false
-                    snackbarHostState.showSnackbar("Bill \"${bill.title}\" added")
+                showAddBillDialog = false
+                if (!latestHasUnlimitedAccess && latestBillsSize >= SubscriptionConfig.MAX_FREE_BILLS) {
+                    limitReachedFeature = LimitedFeatureType.BILLS
+                } else {
+                    coroutineScope.launch {
+                        repository.addBill(bill)
+                        snackbarHostState.showSnackbar("Bill \"${bill.title}\" added")
+                    }
+                }
+            }
+        )
+    }
+
+    if (limitReachedFeature != null) {
+        val activeLimitFeature = limitReachedFeature!!
+        FreeLimitReachedDialog(
+            feature = activeLimitFeature,
+            isGuest = isGuestUser,
+            onDismiss = { limitReachedFeature = null },
+            onPrimaryAction = {
+                limitReachedFeature = null
+                if (isGuestUser) {
+                    onSignOut()
+                } else {
+                    onNavigatePremiumMembership()
                 }
             }
         )

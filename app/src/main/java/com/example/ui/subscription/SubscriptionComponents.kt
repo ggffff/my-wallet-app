@@ -16,11 +16,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -39,6 +45,12 @@ import androidx.compose.ui.unit.sp
 import com.example.data.model.CountdownParts
 import com.example.data.model.SubscriptionSnapshotState
 import com.example.data.model.SubscriptionTimeUtils
+import com.example.ui.theme.LocalAppTheme
+import com.example.ui.theme.PureWhite
+import com.example.util.AppLanguage
+import com.example.util.LimitedFeatureType
+import com.example.util.LocalAppLanguage
+import com.example.util.SubscriptionConfig
 import kotlinx.coroutines.delay
 import java.util.Locale
 
@@ -224,4 +236,133 @@ fun StatusPillBadge(
             )
         }
     }
+}
+
+@Composable
+fun FreeLimitReachedDialog(
+    feature: LimitedFeatureType,
+    isGuest: Boolean,
+    onDismiss: () -> Unit,
+    onPrimaryAction: () -> Unit
+) {
+    val isDark = LocalAppTheme.current.isDark
+    val isBangla = LocalAppLanguage.current == AppLanguage.BANGLADESH
+
+    val featureNameEn = when (feature) {
+        LimitedFeatureType.ACCOUNTS -> "Accounts"
+        LimitedFeatureType.TRANSACTIONS -> "Transactions"
+        LimitedFeatureType.GOALS -> "Savings Goals"
+        LimitedFeatureType.BILLS -> "Bills"
+        LimitedFeatureType.DEBTS -> "Debts & Loans"
+        LimitedFeatureType.HABITS -> "Routines & Habits"
+    }
+    val featureNameBn = when (feature) {
+        LimitedFeatureType.ACCOUNTS -> "অ্যাকাউন্ট"
+        LimitedFeatureType.TRANSACTIONS -> "লেনদেন"
+        LimitedFeatureType.GOALS -> "সঞ্চয় লক্ষ্য"
+        LimitedFeatureType.BILLS -> "বিল"
+        LimitedFeatureType.DEBTS -> "দেনা-পাওনা"
+        LimitedFeatureType.HABITS -> "রুটিন ও অভ্যাস"
+    }
+
+    val title = if (isBangla) {
+        if (isGuest) "গেস্ট সীমা পূর্ণ হয়েছে (${feature.limit}/${feature.limit})"
+        else "ফ্রি অ্যাকাউন্ট সীমা পূর্ণ (${feature.limit}/${feature.limit})"
+    } else {
+        if (isGuest) "Guest Session Limit Reached (${feature.limit}/${feature.limit})"
+        else "Free Account Limit Reached (${feature.limit}/${feature.limit})"
+    }
+
+    val message = if (isBangla) {
+        if (isGuest) {
+            "গেস্ট মোডে সর্বোচ্চ ${feature.limit}টি $featureNameBn অস্থায়ীভাবে যোগ করা যায় এবং অ্যাপ থেকে বের হলে সব মুছে যায়। সব হিসাব স্থায়ীভাবে সেভ রাখতে ও ৭ দিনের ফ্রি ট্রায়ালে আনলিমিটেড ব্যবহার করতে Gmail দিয়ে লগইন করুন।"
+        } else {
+            "আপনার Gmail অ্যাকাউন্টে আগের সব $featureNameBn সুরক্ষিতভাবে সেভ করা আছে। কিন্তু ফ্রি ভার্সনে সর্বোচ্চ ${feature.limit}টি $featureNameBn যোগ করা যায়। আনলিমিটেড হিসাবের জন্য ১-বছরের প্রিমিয়াম (${SubscriptionConfig.YEARLY_PRICE_DISPLAY}) নিন।"
+        }
+    } else {
+        if (isGuest) {
+            "Guest sessions do not save data after you exit the app and allow up to ${feature.limit} temporary $featureNameEn. Sign in with Gmail to permanently save your records and unlock unlimited entries with a 7-Day Free Trial."
+        } else {
+            "Your existing $featureNameEn stay safely saved in your Gmail account, while free accounts allow up to ${feature.limit} $featureNameEn. Upgrade to 1-Year Premium (${SubscriptionConfig.YEARLY_PRICE_DISPLAY}) for unlimited tracking."
+        }
+    }
+
+    val ctaLabel = if (isBangla) {
+        if (isGuest) "Gmail দিয়ে লগইন করুন" else "প্রিমিয়াম নিন (${SubscriptionConfig.YEARLY_PRICE_DISPLAY})"
+    } else {
+        if (isGuest) "Sign in with Gmail" else "Upgrade (${SubscriptionConfig.YEARLY_PRICE_DISPLAY})"
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = if (isDark) SubscriptionPalette.CardNavy else PureWhite,
+        titleContentColor = if (isDark) PureWhite else Color(0xFF080F20),
+        textContentColor = if (isDark) Color(0xFFCBD5E1) else Color(0xFF334155),
+        icon = {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (isGuest) SubscriptionPalette.RoyalBlue.copy(alpha = 0.16f)
+                        else SubscriptionPalette.GoldPrimary.copy(alpha = 0.18f)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (isGuest) Icons.Default.Lock else Icons.Default.WorkspacePremium,
+                    contentDescription = null,
+                    tint = if (isGuest) {
+                        if (isDark) SubscriptionPalette.NeonCyan else SubscriptionPalette.RoyalBlue
+                    } else {
+                        SubscriptionPalette.GoldPrimary
+                    },
+                    modifier = Modifier.size(26.dp)
+                )
+            }
+        },
+        title = {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                textAlign = TextAlign.Center
+            )
+        },
+        text = {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = onPrimaryAction,
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (isGuest) SubscriptionPalette.RoyalBlue else SubscriptionPalette.GoldPrimary,
+                    contentColor = if (isGuest) PureWhite else Color(0xFF1F1202)
+                ),
+                modifier = Modifier.testTag("upgrade_limit_primary_button")
+            ) {
+                Text(
+                    text = ctaLabel,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("upgrade_limit_dismiss_button")
+            ) {
+                Text(
+                    text = if (isBangla) "বন্ধ করুন" else "Close",
+                    color = if (isDark) SubscriptionPalette.NeonCyan else SubscriptionPalette.RoyalBlue,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        },
+        modifier = Modifier.testTag("free_limit_reached_dialog")
+    )
 }

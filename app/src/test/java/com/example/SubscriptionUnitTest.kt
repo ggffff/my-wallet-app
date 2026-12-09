@@ -6,6 +6,7 @@ import com.example.data.model.SubscriptionStatusValue
 import com.example.data.model.SubscriptionTimeUtils
 import com.example.data.model.UserSubscription
 import com.example.util.AppLanguage
+import com.example.util.LimitedFeatureType
 import com.example.util.StringKeys
 import com.example.util.SubscriptionConfig
 import com.example.util.getString
@@ -147,5 +148,66 @@ class SubscriptionUnitTest {
         assertEquals(7, SubscriptionConfig.FREE_TRIAL_DAYS)
         assertEquals(49, SubscriptionConfig.YEARLY_PRICE_BDT)
         assertEquals(365, SubscriptionConfig.YEARLY_DURATION_DAYS)
+    }
+
+    @Test
+    fun hasUnlimitedAccess_distinguishesGuestExpiredTrialAndActivePlans() {
+        val now = 1_750_000_000_000L
+
+        val guestState = SubscriptionSnapshotState(
+            isLoading = false,
+            isGuest = true,
+            subscription = null
+        )
+        assertFalse(guestState.hasUnlimitedAccess(now))
+
+        val expiredSub = UserSubscription(
+            userId = "u1",
+            email = "u1@gmail.com",
+            planType = SubscriptionPlanType.FREE_TRIAL.name,
+            status = SubscriptionStatusValue.EXPIRED.name,
+            trialUsed = true,
+            durationDays = 7,
+            trialStartedAt = Timestamp(Date(now - 10L * 86_400_000L)),
+            expiresAt = Timestamp(Date(now - 3L * 86_400_000L))
+        )
+        val expiredState = SubscriptionSnapshotState(
+            isLoading = false,
+            isGuest = false,
+            subscription = expiredSub
+        )
+        assertFalse(expiredState.hasUnlimitedAccess(now))
+
+        val activeTrialState = SubscriptionSnapshotState(
+            isLoading = false,
+            isGuest = false,
+            subscription = expiredSub.copy(
+                status = SubscriptionStatusValue.ACTIVE.name,
+                expiresAt = Timestamp(Date(now + 4L * 86_400_000L))
+            )
+        )
+        assertTrue(activeTrialState.hasUnlimitedAccess(now))
+
+        val activeYearlyState = SubscriptionSnapshotState(
+            isLoading = false,
+            isGuest = false,
+            subscription = expiredSub.copy(
+                planType = SubscriptionPlanType.PREMIUM_YEARLY.name,
+                status = SubscriptionStatusValue.ACTIVE.name,
+                durationDays = 365,
+                expiresAt = Timestamp(Date(now + 365L * 86_400_000L))
+            )
+        )
+        assertTrue(activeYearlyState.hasUnlimitedAccess(now))
+    }
+
+    @Test
+    fun freeTierLimits_areConfiguredForAllEntryTypes() {
+        assertEquals(SubscriptionConfig.MAX_FREE_ACCOUNTS, LimitedFeatureType.ACCOUNTS.limit)
+        assertEquals(SubscriptionConfig.MAX_FREE_TRANSACTIONS, LimitedFeatureType.TRANSACTIONS.limit)
+        assertEquals(SubscriptionConfig.MAX_FREE_GOALS, LimitedFeatureType.GOALS.limit)
+        assertEquals(SubscriptionConfig.MAX_FREE_BILLS, LimitedFeatureType.BILLS.limit)
+        assertEquals(SubscriptionConfig.MAX_FREE_DEBTS, LimitedFeatureType.DEBTS.limit)
+        assertEquals(SubscriptionConfig.MAX_FREE_HABITS, LimitedFeatureType.HABITS.limit)
     }
 }

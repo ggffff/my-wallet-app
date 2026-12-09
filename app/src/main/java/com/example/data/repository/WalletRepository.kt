@@ -72,42 +72,33 @@ class WalletRepository(private val db: FirebaseFirestore) {
             }
         }
 
-        // Shared in-memory guest state so users exploring without login have a seamless, working app
-        private val guestProfile = MutableStateFlow<UserProfile?>(
-            UserProfile(
-                displayName = "Guest User",
-                currency = "BDT",
-                language = "en",
-                themeMode = "cyber_neon"
-            )
+        // Ephemeral in-memory guest state: starts completely clean and is wiped on exit
+        private fun defaultGuestProfile() = UserProfile(
+            displayName = "Guest User",
+            currency = "BDT",
+            language = "en",
+            themeMode = "cyber_neon"
         )
-        private val guestAccounts = MutableStateFlow<List<Account>>(
-            listOf(
-                Account(id = "acc_cash", name = "Cash Wallet", type = "CASH_FLOW", balance = 5000.0, colorHex = "#10B981", iconName = "AccountBalanceWallet"),
-                Account(id = "acc_bkash", name = "bKash", type = "MFS", balance = 12500.0, colorHex = "#E2136E", iconName = "PhoneAndroid"),
-                Account(id = "acc_bank", name = "City Bank", type = "BANK", balance = 45000.0, colorHex = "#3882F6", iconName = "AccountBalance")
-            )
-        )
-        private val guestTransactions = MutableStateFlow<List<Transaction>>(
-            listOf(
-                Transaction(id = "txn_1", title = "Monthly Salary", type = "INCOME", amount = 60000.0, category = "Salary", accountId = "acc_bank", accountName = "City Bank", date = "2026-11-01"),
-                Transaction(id = "txn_2", title = "Grocery Shopping", type = "SPENT", amount = 3500.0, category = "Groceries", accountId = "acc_bkash", accountName = "bKash", date = "2026-11-02"),
-                Transaction(id = "txn_3", title = "Electricity Bill", type = "SPENT", amount = 1450.0, category = "Utilities", accountId = "acc_cash", accountName = "Cash Wallet", date = "2026-11-03")
-            )
-        )
-        private val guestGoals = MutableStateFlow<List<Goal>>(
-            listOf(
-                Goal(id = "goal_1", title = "Emergency Fund", targetAmount = 50000.0, savedAmount = 25000.0, linkedAccountId = "acc_bank")
-            )
-        )
-        private val guestBills = MutableStateFlow<List<Bill>>(
-            listOf(
-                Bill(id = "bill_1", title = "Internet Bill", amount = 1000.0, dueDate = "2026-11-10", isPaid = false, notifyEnabled = true, category = "Internet")
-            )
-        )
+
+        private val guestProfile = MutableStateFlow<UserProfile?>(defaultGuestProfile())
+        private val guestAccounts = MutableStateFlow<List<Account>>(emptyList())
+        private val guestTransactions = MutableStateFlow<List<Transaction>>(emptyList())
+        private val guestGoals = MutableStateFlow<List<Goal>>(emptyList())
+        private val guestBills = MutableStateFlow<List<Bill>>(emptyList())
         private val guestBudgets = MutableStateFlow<List<Budget>>(emptyList())
         private val guestDebts = MutableStateFlow<List<Debt>>(emptyList())
         private val guestHabits = MutableStateFlow<List<HabitRoutine>>(emptyList())
+
+        fun resetGuestSession() {
+            guestProfile.value = defaultGuestProfile()
+            guestAccounts.value = emptyList()
+            guestTransactions.value = emptyList()
+            guestGoals.value = emptyList()
+            guestBills.value = emptyList()
+            guestBudgets.value = emptyList()
+            guestDebts.value = emptyList()
+            guestHabits.value = emptyList()
+        }
     }
 
     private val auth = Firebase.auth

@@ -13,6 +13,14 @@ object SubscriptionConfig {
     const val YEARLY_DURATION_DAYS = 365
     const val FREE_TRIAL_DAYS = 7
 
+    // Free / Expired tier limits (saved in Gmail account, capped until Trial or 1-Year Premium is active)
+    const val MAX_FREE_ACCOUNTS = 2
+    const val MAX_FREE_TRANSACTIONS = 10
+    const val MAX_FREE_GOALS = 2
+    const val MAX_FREE_BILLS = 2
+    const val MAX_FREE_DEBTS = 2
+    const val MAX_FREE_HABITS = 2
+
     /**
      * Verified owner email authorized on Firebase server rules to issue activation codes.
      */
@@ -47,4 +55,13 @@ object SubscriptionConfig {
         val encodedText = Uri.encode(buildWhatsAppSubscriptionMessage(email, uid))
         return Uri.parse("https://wa.me/$digits?text=$encodedText")
     }
+}
+
+enum class LimitedFeatureType(val limit: Int) {
+    ACCOUNTS(SubscriptionConfig.MAX_FREE_ACCOUNTS),
+    TRANSACTIONS(SubscriptionConfig.MAX_FREE_TRANSACTIONS),
+    GOALS(SubscriptionConfig.MAX_FREE_GOALS),
+    BILLS(SubscriptionConfig.MAX_FREE_BILLS),
+    DEBTS(SubscriptionConfig.MAX_FREE_DEBTS),
+    HABITS(SubscriptionConfig.MAX_FREE_HABITS)
 }

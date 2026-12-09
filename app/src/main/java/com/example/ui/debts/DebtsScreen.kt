@@ -139,6 +139,8 @@ private val DebtSaveBorrowedBrush = Brush.horizontalGradient(listOf(Color(0xFF00
 fun DebtsScreen(
     debts: List<Debt>,
     accounts: List<Account>,
+    canAddMore: Boolean = true,
+    onLimitReached: () -> Unit = {},
     onAddDebt: (Debt, String?) -> Unit,
     onRecordRepayment: (Debt, Double, String?) -> Unit,
     onDeleteDebt: (Debt) -> Unit
@@ -426,7 +428,13 @@ fun DebtsScreen(
 
         // Floating Action Button to Add Debt
         FloatingActionButton(
-            onClick = { showAddDialog = true },
+            onClick = {
+                if (canAddMore) {
+                    showAddDialog = true
+                } else {
+                    onLimitReached()
+                }
+            },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(24.dp)

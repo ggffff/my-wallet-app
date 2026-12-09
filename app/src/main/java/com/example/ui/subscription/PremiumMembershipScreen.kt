@@ -376,16 +376,16 @@ fun PremiumMembershipScreen(
 
                         val features = if (isBangla) {
                             listOf(
-                                "৭ দিনের ফ্রি ট্রায়ালের পর সম্পূর্ণ ১ বছরের আনলিমিটেড অ্যাক্সেস",
-                                "সব অ্যাকাউন্ট, বাজেট, সঞ্চয়, বিল, দেনা ও রুটিন টুলস",
-                                "এআই আর্থিক সহকারী ও স্মার্ট রিপোর্ট আনলক",
-                                "লগআউট ও অ্যাপ রিইনস্টলের পরও Gmail-এ প্রিমিয়াম সুরক্ষিত"
+                                "৭ দিনের ফ্রি ট্রায়াল অথবা ১-বছরের প্রিমিয়ামে সম্পূর্ণ আনলিমিটেড হিসাব",
+                                "Gmail-এ সব অ্যাকাউন্ট, লেনদেন, লক্ষ্য, বিল, দেনা ও রুটিন স্থায়ীভাবে সেভ",
+                                "ফ্রি অ্যাকাউন্টে সীমিত এন্ট্রি (২ অ্যাকাউন্ট, ১০ লেনদেন); গেস্টে কোনো ডেটা সেভ হয় না",
+                                "লগআউট ও অ্যাপ রিইনস্টলের পরও Gmail-এ প্রিমিয়াম সুরক্ষিত"
                             )
                         } else {
                             listOf(
-                                "7-Day Free Trial followed by full 365-day Premium access",
-                                "Unlimited Accounts, Budgets, Savings Goals, Debts & Routines",
-                                "Full AI Financial Advisor insights & analytics",
+                                "Unlimited calculations during 7-Day Free Trial or 1-Year Premium (৳49 ONLY)",
+                                "All Accounts, Transactions, Goals, Bills, Debts & Routines saved in your Gmail",
+                                "Free Gmail keeps data saved with limited entries; Guest mode clears on exit",
                                 "Synced to your verified Gmail across logout & app reinstall"
                             )
                         }

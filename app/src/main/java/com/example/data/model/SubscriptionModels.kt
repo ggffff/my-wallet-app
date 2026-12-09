@@ -99,6 +99,17 @@ data class SubscriptionSnapshotState(
         val exp = sub.expiresAtMillis
         return exp > trustedCurrentTimeMillis(deviceNowMillis)
     }
+
+    /**
+     * Guest sessions never get unlimited access and clear all data on exit.
+     * Signed-in Gmail users get unlimited access while 7-Day Trial or 1-Year Premium is active;
+     * once expired, their existing data stays saved in Firestore but new additions are capped.
+     */
+    fun hasUnlimitedAccess(deviceNowMillis: Long = System.currentTimeMillis()): Boolean {
+        if (isGuest) return false
+        if (subscription == null) return isLoading
+        return isCurrentlyActive(deviceNowMillis)
+    }
 }
 
 @Immutable
