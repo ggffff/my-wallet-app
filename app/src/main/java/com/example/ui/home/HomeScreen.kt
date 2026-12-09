@@ -100,6 +100,8 @@ import com.example.util.StringKeys
 import com.example.util.appString
 import com.example.util.formatBdt
 import com.example.util.formatCurrency
+import com.example.util.getString
+import com.example.util.getString
 import com.example.ui.ads.AdMobBanner
 import com.example.ui.ads.AdMobBannerController
 import com.example.ui.ads.AdMobNativeAdCard
@@ -574,6 +576,10 @@ fun HomeScreen(
             val billAmount = nextBill?.amount ?: 450.0
             val billDueDate = nextBill?.dueDate ?: "2026-11-25"
 
+            val formattedBillAmount = remember(billAmount, currentCurrency) {
+                formatCurrency(billAmount, currentCurrency)
+            }
+
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -585,6 +591,7 @@ fun HomeScreen(
                     )
                     .bounceClick { onViewBillsClicked() },
                 shape = RoundedCornerShape(22.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = if (isDark) Color(0xFF0B1733) else Color(0xFFFFFFFF)
                 )
@@ -655,7 +662,7 @@ fun HomeScreen(
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "${appString(StringKeys.AMOUNT)}: ${formatCurrency(billAmount, currentCurrency)} • ${appString(StringKeys.DUE_DATE)}: $billDueDate",
+                                text = "${appString(StringKeys.AMOUNT)}: $formattedBillAmount • ${appString(StringKeys.DUE_DATE)}: $billDueDate",
                                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                                 color = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B)
                             )
@@ -711,6 +718,7 @@ fun HomeScreen(
                         )
                         .bounceClick { onViewDebtsClicked() },
                     shape = RoundedCornerShape(20.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = if (isDark) Color(0xFF0B1733) else Color.White
                     )
@@ -750,12 +758,15 @@ fun HomeScreen(
                             color = if (isDark) PureWhite else Color(0xFF080F20)
                         )
                         Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = if (activeDebts.isNotEmpty()) {
-                                "${appString(StringKeys.TO_RECEIVE)} ${formatCurrency(lentSum, currentCurrency)} • ${appString(StringKeys.TO_PAY)} ${formatCurrency(borrowSum, currentCurrency)}"
+                        val debtsSummaryText = remember(activeDebts.size, lentSum, borrowSum, currentCurrency, language) {
+                            if (activeDebts.isNotEmpty()) {
+                                "${getString(StringKeys.TO_RECEIVE, language)} ${formatCurrency(lentSum, currentCurrency)} • ${getString(StringKeys.TO_PAY, language)} ${formatCurrency(borrowSum, currentCurrency)}"
                             } else {
-                                appString(StringKeys.NO_DEBTS)
-                            },
+                                getString(StringKeys.NO_DEBTS, language)
+                            }
+                        }
+                        Text(
+                            text = debtsSummaryText,
                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                             color = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B),
                             maxLines = 1
@@ -774,6 +785,7 @@ fun HomeScreen(
                         )
                         .bounceClick { onViewHabitsClicked() },
                     shape = RoundedCornerShape(20.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = if (isDark) Color(0xFF0B1733) else Color.White
                     )
@@ -880,7 +892,11 @@ fun HomeScreen(
                 contentPadding = PaddingValues(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                items(accounts, key = { it.id }) { account ->
+                items(
+                    items = accounts,
+                    key = { it.id },
+                    contentType = { "home_account_card" }
+                ) { account ->
                     HomeAccountCard(
                         account = account,
                         isHidden = isBalanceHidden,
@@ -889,7 +905,7 @@ fun HomeScreen(
                     )
                 }
 
-                item(key = "home_add_account_card") {
+                item(key = "home_add_account_card", contentType = "home_add_account") {
                     HomeAddAccountCard(onClick = onAddAccountClicked)
                 }
             }
@@ -926,6 +942,7 @@ fun HomeScreen(
                         .padding(horizontal = 20.dp)
                         .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp)),
                     shape = RoundedCornerShape(16.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Column(
@@ -968,7 +985,7 @@ fun HomeScreen(
                 else -> 0 // Between 1st & 2nd item (size == 2) or below 1st item (size == 1)
             }
             recentTransactions.forEachIndexed { index, txn ->
-                item(key = "home_txn_${txn.id}") {
+                item(key = "home_txn_${txn.id}", contentType = "home_transaction") {
                     HomeTransactionRow(
                         txn = txn,
                         isHidden = isBalanceHidden,
@@ -978,7 +995,7 @@ fun HomeScreen(
                     )
                 }
                 if (com.example.ui.ads.AdMobConfig.ADS_ENABLED && index == nativeAdInsertIndex && homeNativeAd != null) {
-                    item(key = "home_native_ad") {
+                    item(key = "home_native_ad", contentType = "home_native_ad") {
                         AdMobNativeAdCard(
                             nativeAd = homeNativeAd,
                             modifier = Modifier.staggeredEntrance(index = 7 + index)
@@ -1152,18 +1169,6 @@ fun QuickAction3DItem(
             .build()
     }
 
-    val glowBrush = remember(glowColor, isDark) {
-        Brush.radialGradient(
-            colors = if (isDark) listOf(
-                glowColor.copy(alpha = 0.32f),
-                Color.Transparent
-            ) else listOf(
-                glowColor.copy(alpha = 0.15f),
-                Color.Transparent
-            )
-        )
-    }
-
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -1171,56 +1176,40 @@ fun QuickAction3DItem(
             .testTag(testTag)
     ) {
         Box(
-            modifier = Modifier.size(62.dp),
+            modifier = Modifier
+                .size(58.dp)
+                .then(
+                    if (isDark) {
+                        Modifier
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(Color(0xFF0D1B38))
+                            .border(
+                                width = 1.dp,
+                                color = Color(0xFF1C3460),
+                                shape = RoundedCornerShape(18.dp)
+                            )
+                    } else {
+                        Modifier
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(Color.White)
+                            .border(
+                                width = 1.2.dp,
+                                color = Color(0xFFE2E8F0),
+                                shape = RoundedCornerShape(18.dp)
+                            )
+                    }
+                ),
             contentAlignment = Alignment.Center
         ) {
-            // Ambient soft neon radial glow matching the icon's color
-            Box(
+            AsyncImage(
+                model = imageRequest,
+                contentDescription = label,
+                contentScale = ContentScale.Fit,
                 modifier = Modifier
-                    .size(54.dp)
-                    .clip(CircleShape)
-                    .background(glowBrush)
+                    .fillMaxSize()
+                    .padding(if (isDark) 0.dp else 4.dp)
+                    .clip(RoundedCornerShape(if (isDark) 18.dp else 14.dp))
             )
-
-            // 3D Icon container:
-            // - In Dark mode: Deep midnight card seamlessly blending with the home background
-            // - In Lite mode: Clean elevated white card (#FFFFFF) with subtle border
-            Box(
-                modifier = Modifier
-                    .size(58.dp)
-                    .then(
-                        if (isDark) {
-                            Modifier
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(Color(0xFF0D1B38))
-                                .border(
-                                    width = 1.dp,
-                                    color = Color(0xFF1C3460),
-                                    shape = RoundedCornerShape(18.dp)
-                                )
-                        } else {
-                            Modifier
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(Color.White)
-                                .border(
-                                    width = 1.2.dp,
-                                    color = Color(0xFFE2E8F0),
-                                    shape = RoundedCornerShape(18.dp)
-                                )
-                        }
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                AsyncImage(
-                    model = imageRequest,
-                    contentDescription = label,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(if (isDark) 0.dp else 4.dp)
-                        .clip(RoundedCornerShape(if (isDark) 18.dp else 14.dp))
-                )
-            }
         }
 
         Spacer(modifier = Modifier.height(6.dp))
@@ -1267,6 +1256,7 @@ fun HomeAccountCard(
             )
             .bounceClick(scaleDown = 0.97f, onClick = onClick),
         shape = RoundedCornerShape(20.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (isDark) Color(0xFF0A1630) else Color(0xFFF0F7FF)
         )
@@ -1371,6 +1361,7 @@ fun HomeAddAccountCard(onClick: () -> Unit) {
             )
             .bounceClick(scaleDown = 0.96f, onClick = onClick),
         shape = RoundedCornerShape(20.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (isDark) Color(0xFF0A1630) else Color(0xFFF0F7FF)
         )
@@ -1418,6 +1409,9 @@ fun HomeTransactionRow(
 ) {
     val isIncome = txn.type == "INCOME"
     val tintColor = if (isIncome) Color(0xFF10B981) else Color(0xFFEF4444)
+    val amountText = remember(txn.amount, isHidden, currency, isIncome) {
+        if (isHidden) "${currency.symbol} •••" else "${if (isIncome) "+" else "-"} ${currency.format(txn.amount)}"
+    }
 
     Card(
         modifier = modifier
@@ -1425,6 +1419,7 @@ fun HomeTransactionRow(
             .padding(horizontal = 20.dp, vertical = 5.dp)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), RoundedCornerShape(16.dp)),
         shape = RoundedCornerShape(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Row(
@@ -1461,7 +1456,7 @@ fun HomeTransactionRow(
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = if (isHidden) "${currency.symbol} •••" else "${if (isIncome) "+" else "-"} ${currency.format(txn.amount)}",
+                    text = amountText,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                     color = tintColor
                 )

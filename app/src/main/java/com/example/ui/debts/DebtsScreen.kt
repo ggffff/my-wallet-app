@@ -65,6 +65,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -174,7 +175,6 @@ fun DebtsScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(if (isDark) Color(0xFF080F20) else Color(0xFFF4F7FF))
             .testTag("debts_screen")
     ) {
         LazyColumn(
@@ -365,6 +365,7 @@ fun DebtsScreen(
                             .fillMaxWidth()
                             .padding(vertical = 24.dp),
                         shape = RoundedCornerShape(20.dp),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = if (isDark) Color(0xFF0B1733) else Color.White
                         )
@@ -397,7 +398,11 @@ fun DebtsScreen(
                     }
                 }
             } else {
-                items(filteredDebts, key = { it.id }) { debt ->
+                items(
+                    items = filteredDebts,
+                    key = { it.id },
+                    contentType = { "debt_item" }
+                ) { debt ->
                     DebtCardItem(
                         debt = debt,
                         isDark = isDark,
@@ -422,6 +427,7 @@ fun DebtsScreen(
                 .testTag("add_debt_fab"),
             containerColor = if (isDark) Color(0xFF0070F3) else Color(0xFF0066FF),
             contentColor = Color.White,
+            elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
             shape = CircleShape
         ) {
             Icon(Icons.Default.Add, contentDescription = "Add Debt Entry", modifier = Modifier.size(28.dp))
@@ -557,6 +563,7 @@ private fun DebtCardItem(
                 RoundedCornerShape(20.dp)
             ),
         shape = RoundedCornerShape(20.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (isDark) Color(0xFF0B1733) else Color.White
         )

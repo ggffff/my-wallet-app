@@ -259,7 +259,7 @@ fun rememberCurrentHour(fixedHour: Int? = null): Int {
     var hour by remember { mutableIntStateOf(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) }
     LaunchedEffect(Unit) {
         while (true) {
-            delay(15_000L)
+            delay(60_000L)
             val current = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
             if (current != hour) {
                 hour = current

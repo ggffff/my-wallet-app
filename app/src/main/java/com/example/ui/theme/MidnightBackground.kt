@@ -49,112 +49,17 @@ fun Modifier.midnightAppBackground(isDark: Boolean): Modifier = this.then(
 
             val topOrbBrush = Brush.radialGradient(
                 colors = listOf(
-                    Color(0xFF0284C7).copy(alpha = 0.15f),
-                    Color(0xFF0052FE).copy(alpha = 0.07f),
+                    Color(0xFF0284C7).copy(alpha = 0.14f),
+                    Color(0xFF0052FE).copy(alpha = 0.05f),
                     Color.Transparent
                 ),
-                center = Offset(w * 0.88f, h * 0.10f),
-                radius = (w * 0.72f).coerceAtLeast(1f)
-            )
-
-            val midOrbBrush = Brush.radialGradient(
-                colors = listOf(
-                    Color(0xFF4338CA).copy(alpha = 0.11f),
-                    Color(0xFF1E1B4B).copy(alpha = 0.04f),
-                    Color.Transparent
-                ),
-                center = Offset(w * 0.10f, h * 0.48f),
+                center = Offset(w * 0.86f, h * 0.12f),
                 radius = (w * 0.65f).coerceAtLeast(1f)
-            )
-
-            val bottomOrbBrush = Brush.radialGradient(
-                colors = listOf(
-                    Color(0xFF0369A1).copy(alpha = 0.09f),
-                    Color.Transparent
-                ),
-                center = Offset(w * 0.82f, h * 0.86f),
-                radius = (w * 0.58f).coerceAtLeast(1f)
-            )
-
-            val wave1 = Path().apply {
-                moveTo(0f, h * 0.22f)
-                cubicTo(w * 0.28f, h * 0.16f, w * 0.68f, h * 0.28f, w, h * 0.19f)
-                lineTo(w, h * 0.27f)
-                cubicTo(w * 0.65f, h * 0.34f, w * 0.32f, h * 0.23f, 0f, h * 0.28f)
-                close()
-            }
-            val wave1Brush = Brush.horizontalGradient(
-                colors = listOf(
-                    MidnightCyanHighlight.copy(alpha = 0.035f),
-                    Color(0xFF0284C7).copy(alpha = 0.055f),
-                    Color(0xFF6366F1).copy(alpha = 0.035f)
-                )
-            )
-
-            val contour1 = Path().apply {
-                moveTo(0f, h * 0.46f)
-                cubicTo(w * 0.35f, h * 0.42f, w * 0.70f, h * 0.53f, w, h * 0.47f)
-            }
-            val contour1Brush = Brush.horizontalGradient(
-                colors = listOf(
-                    Color(0xFF0284C7).copy(alpha = 0.02f),
-                    MidnightCyanHighlight.copy(alpha = 0.08f),
-                    Color(0xFF818CF8).copy(alpha = 0.035f)
-                )
-            )
-            val contour1Stroke = Stroke(width = 1.4.dp.toPx())
-
-            val contour2 = Path().apply {
-                moveTo(0f, h * 0.72f)
-                cubicTo(w * 0.30f, h * 0.77f, w * 0.68f, h * 0.67f, w, h * 0.73f)
-            }
-            val contour2Brush = Brush.horizontalGradient(
-                colors = listOf(
-                    Color(0xFF6366F1).copy(alpha = 0.05f),
-                    MidnightRoyalBlue.copy(alpha = 0.07f),
-                    Color(0xFF06B6D4).copy(alpha = 0.025f)
-                )
-            )
-            val contour2Stroke = Stroke(width = 1.2.dp.toPx())
-
-            val lineY1 = h * 0.36f
-            val lineY2 = h * 0.64f
-            val line1Brush = Brush.horizontalGradient(
-                listOf(
-                    Color.Transparent,
-                    MidnightCyanHighlight.copy(alpha = 0.035f),
-                    Color(0xFF0284C7).copy(alpha = 0.05f),
-                    Color.Transparent
-                )
-            )
-            val line2Brush = Brush.horizontalGradient(
-                listOf(
-                    Color.Transparent,
-                    Color(0xFF818CF8).copy(alpha = 0.035f),
-                    Color.Transparent
-                )
             )
 
             onDrawBehind {
                 drawRect(brush = baseGradient)
-                drawCircle(brush = topOrbBrush)
-                drawCircle(brush = midOrbBrush)
-                drawCircle(brush = bottomOrbBrush)
-                drawPath(path = wave1, brush = wave1Brush)
-                drawPath(path = contour1, brush = contour1Brush, style = contour1Stroke)
-                drawPath(path = contour2, brush = contour2Brush, style = contour2Stroke)
-                drawLine(
-                    brush = line1Brush,
-                    start = Offset(w * 0.1f, lineY1),
-                    end = Offset(w * 0.9f, lineY1),
-                    strokeWidth = 1f
-                )
-                drawLine(
-                    brush = line2Brush,
-                    start = Offset(w * 0.2f, lineY2),
-                    end = Offset(w * 0.8f, lineY2),
-                    strokeWidth = 1f
-                )
+                drawRect(brush = topOrbBrush)
             }
         }
     } else {

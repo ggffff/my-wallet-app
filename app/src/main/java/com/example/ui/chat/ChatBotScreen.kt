@@ -228,7 +228,11 @@ fun ChatBotScreen(
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(quickQuestions, key = { it }) { q ->
+            items(
+                items = quickQuestions,
+                key = { it },
+                contentType = { "quick_question" }
+            ) { q ->
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
@@ -254,7 +258,11 @@ fun ChatBotScreen(
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            items(messages, key = { it.id }) { msg ->
+            items(
+                items = messages,
+                key = { it.id },
+                contentType = { if (it.isUser) "user_msg" else "bot_msg" }
+            ) { msg ->
                 ChatBubble(msg = msg)
             }
         }
@@ -343,6 +351,7 @@ private fun ChatBubble(msg: ChatMessage) {
             colors = CardDefaults.cardColors(
                 containerColor = if (isUser) BrandPrimary else MaterialTheme.colorScheme.surfaceVariant
             ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier.fillMaxWidth(0.85f)
         ) {
             Text(

@@ -43,6 +43,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -144,7 +145,6 @@ fun HabitsScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(if (isDark) Color(0xFF080F20) else Color(0xFFF4F7FF))
             .testTag("habits_screen")
     ) {
         LazyColumn(
@@ -326,6 +326,7 @@ fun HabitsScreen(
                             .fillMaxWidth()
                             .padding(vertical = 24.dp),
                         shape = RoundedCornerShape(20.dp),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = if (isDark) Color(0xFF0B1733) else Color.White
                         )
@@ -358,7 +359,11 @@ fun HabitsScreen(
                     }
                 }
             } else {
-                items(filteredHabits, key = { it.id }) { habit ->
+                items(
+                    items = filteredHabits,
+                    key = { it.id },
+                    contentType = { "habit_item" }
+                ) { habit ->
                     HabitCardItem(
                         habit = habit,
                         isDark = isDark,
@@ -383,6 +388,7 @@ fun HabitsScreen(
                 .testTag("add_habit_fab"),
             containerColor = if (isDark) Color(0xFF0070F3) else Color(0xFF0066FF),
             contentColor = Color.White,
+            elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
             shape = CircleShape
         ) {
             Icon(Icons.Default.Add, contentDescription = "Add Habit Routine", modifier = Modifier.size(28.dp))
@@ -470,6 +476,7 @@ private fun HabitCardItem(
                 RoundedCornerShape(20.dp)
             ),
         shape = RoundedCornerShape(20.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (isDark) Color(0xFF0B1733) else Color.White
         )

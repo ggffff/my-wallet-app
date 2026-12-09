@@ -136,29 +136,14 @@ fun AccountsScreen(
 
     var selectedAccountForDetails by remember { mutableStateOf<Account?>(null) }
     var accountToEdit by remember { mutableStateOf<Account?>(null) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    Scaffold(
-        containerColor = Color.Transparent,
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = onAddAccountClicked,
-                containerColor = PremiumBlue,
-                contentColor = PureWhite,
-                modifier = Modifier
-                    .testTag("add_account_fab")
-                    .neonGlow(color = PremiumBlue, shape = CircleShape, strokeWidth = 1.dp)
-                    .bounceClick(scaleDown = 0.9f)
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "Add Account")
-            }
-        }
-    ) { innerPadding ->
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("accounts_screen")
+    ) {
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .testTag("accounts_screen"),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 90.dp)
         ) {
             // Header
@@ -347,6 +332,7 @@ fun AccountsScreen(
                             .padding(horizontal = 20.dp)
                             .staggeredEntrance(index = 3),
                         shape = RoundedCornerShape(20.dp),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                     ) {
                         Column(
@@ -392,7 +378,11 @@ fun AccountsScreen(
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                         modifier = Modifier.staggeredEntrance(index = 3)
                     ) {
-                        itemsIndexed(filteredAccounts, key = { _, acc -> acc.id }) { index, acc ->
+                        itemsIndexed(
+                            items = filteredAccounts,
+                            key = { _, acc -> acc.id },
+                            contentType = { _, _ -> "account_3d_card" }
+                        ) { index, acc ->
                             Modern3DAccountCard(
                                 account = acc,
                                 isHidden = isHidden,
@@ -402,7 +392,7 @@ fun AccountsScreen(
                         }
 
                         // Add new card placeholder
-                        item(key = "accounts_add_card") {
+                        item(key = "accounts_add_card", contentType = "accounts_add_card") {
                             AddAccountActionCard(onClick = onAddAccountClicked)
                         }
                     }
@@ -433,7 +423,11 @@ fun AccountsScreen(
                 }
             }
 
-            itemsIndexed(filteredAccounts, key = { _, acc -> "detail_${acc.id}" }) { index, acc ->
+            itemsIndexed(
+                items = filteredAccounts,
+                key = { _, acc -> "detail_${acc.id}" },
+                contentType = { _, _ -> "account_detail_item" }
+            ) { index, acc ->
                 AccountDetailListItem(
                     account = acc,
                     totalBalance = totalBalance,
@@ -446,11 +440,25 @@ fun AccountsScreen(
                 )
             }
         }
+
+        FloatingActionButton(
+            onClick = onAddAccountClicked,
+            containerColor = PremiumBlue,
+            contentColor = PureWhite,
+            elevation = androidx.compose.material3.FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(16.dp)
+                .testTag("add_account_fab")
+        ) {
+            Icon(Icons.Default.Add, contentDescription = "Add Account")
+        }
     }
 
     // Modal Details Sheet when an account is selected
     if (selectedAccountForDetails != null) {
         val acc = selectedAccountForDetails!!
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
             onDismissRequest = { selectedAccountForDetails = null },
             sheetState = sheetState,
@@ -502,6 +510,7 @@ fun AccountsScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(18.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                 ) {
                     Row(
@@ -548,6 +557,7 @@ fun AccountsScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                 ) {
                     Row(
@@ -791,6 +801,7 @@ fun AddAccountActionCard(onClick: () -> Unit) {
             .height(178.dp)
             .bounceClick(scaleDown = 0.95f, onClick = onClick),
         shape = RoundedCornerShape(22.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
         )
@@ -864,6 +875,7 @@ fun AccountDetailListItem(
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
             .bounceClick(scaleDown = 0.98f, onClick = onClick),
         shape = RoundedCornerShape(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {

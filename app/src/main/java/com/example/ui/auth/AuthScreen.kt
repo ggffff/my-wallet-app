@@ -215,38 +215,20 @@ fun AuthScreen(
                         val glowSpots = if (isDark) {
                             listOf(
                                 Triple(
-                                    Offset(w * 0.05f, h * 0.08f),
+                                    Offset(w * 0.90f, h * 0.12f),
                                     w * 0.55f,
                                     Brush.radialGradient(
-                                        colors = listOf(Color(0xFF0070F3).copy(alpha = 0.19f), Color.Transparent),
-                                        center = Offset(w * 0.05f, h * 0.08f),
+                                        colors = listOf(Color(0xFF0070F3).copy(alpha = 0.18f), Color.Transparent),
+                                        center = Offset(w * 0.90f, h * 0.12f),
                                         radius = w * 0.55f
                                     )
                                 ),
                                 Triple(
-                                    Offset(w * 0.92f, h * 0.12f),
-                                    w * 0.50f,
-                                    Brush.radialGradient(
-                                        colors = listOf(Color(0xFF00D2FF).copy(alpha = 0.15f), Color.Transparent),
-                                        center = Offset(w * 0.92f, h * 0.12f),
-                                        radius = w * 0.50f
-                                    )
-                                ),
-                                Triple(
-                                    Offset(w * 0.85f, h * 0.92f),
-                                    w * 0.65f,
-                                    Brush.radialGradient(
-                                        colors = listOf(Color(0xFF0055FE).copy(alpha = 0.24f), Color.Transparent),
-                                        center = Offset(w * 0.85f, h * 0.92f),
-                                        radius = w * 0.65f
-                                    )
-                                ),
-                                Triple(
-                                    Offset(w * 0.12f, h * 0.95f),
+                                    Offset(w * 0.15f, h * 0.92f),
                                     w * 0.55f,
                                     Brush.radialGradient(
-                                        colors = listOf(Color(0xFF00E5FF).copy(alpha = 0.17f), Color.Transparent),
-                                        center = Offset(w * 0.12f, h * 0.95f),
+                                        colors = listOf(Color(0xFF0055FE).copy(alpha = 0.16f), Color.Transparent),
+                                        center = Offset(w * 0.15f, h * 0.92f),
                                         radius = w * 0.55f
                                     )
                                 )
@@ -257,18 +239,9 @@ fun AuthScreen(
                                     Offset(w * 0.10f, h * 0.10f),
                                     w * 0.50f,
                                     Brush.radialGradient(
-                                        colors = listOf(Color(0xFF93C5FD).copy(alpha = 0.18f), Color.Transparent),
+                                        colors = listOf(Color(0xFF93C5FD).copy(alpha = 0.16f), Color.Transparent),
                                         center = Offset(w * 0.10f, h * 0.10f),
                                         radius = w * 0.50f
-                                    )
-                                ),
-                                Triple(
-                                    Offset(w * 0.90f, h * 0.90f),
-                                    w * 0.55f,
-                                    Brush.radialGradient(
-                                        colors = listOf(Color(0xFF60A5FA).copy(alpha = 0.16f), Color.Transparent),
-                                        center = Offset(w * 0.90f, h * 0.90f),
-                                        radius = w * 0.55f
                                     )
                                 )
                             )
@@ -320,19 +293,6 @@ fun AuthScreen(
                             )
                         )
 
-                        val cornerRadiusPx = 2.dp.toPx()
-                        val cachedParticles = particles.map { p ->
-                            val y = p.yRatio * h
-                            val x = p.xRatio * w
-                            val alpha = (0.28f + 0.28f * sin(p.phase.toDouble()).toFloat()).coerceIn(0.14f, 0.56f)
-                            val color = if (isDark) {
-                                Color(0xFF60A5FA).copy(alpha = alpha)
-                            } else {
-                                Color(0xFF3B82F6).copy(alpha = alpha * 0.75f)
-                            }
-                            Triple(Offset(x, y), p.sizeDp.dp.toPx(), Pair(p.isDiamond, color))
-                        }
-
                         onDrawBehind {
                             drawRect(brush = baseGradient)
                             glowSpots.forEach { (center, radius, brush) ->
@@ -340,25 +300,6 @@ fun AuthScreen(
                             }
                             drawPath(path = topWave, brush = topWaveBrush)
                             drawPath(path = bottomWave, brush = bottomWaveBrush)
-                            cachedParticles.forEach { (center, sizePx, meta) ->
-                                val (isDiamond, particleColor) = meta
-                                if (isDiamond) {
-                                    rotate(degrees = 45f, pivot = center) {
-                                        drawRoundRect(
-                                            color = particleColor,
-                                            topLeft = Offset(center.x - sizePx / 2f, center.y - sizePx / 2f),
-                                            size = androidx.compose.ui.geometry.Size(sizePx, sizePx),
-                                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(cornerRadiusPx, cornerRadiusPx)
-                                        )
-                                    }
-                                } else {
-                                    drawCircle(
-                                        color = particleColor,
-                                        radius = sizePx / 2f,
-                                        center = center
-                                    )
-                                }
-                            }
                         }
                     }
             )
@@ -390,7 +331,7 @@ fun AuthScreen(
                         shape = RoundedCornerShape(20.dp),
                         color = if (isDark) Color(0xFF0F1E40).copy(alpha = 0.90f) else Color.White,
                         border = BorderStroke(1.dp, if (isDark) Color(0xFF1E3A8A) else Color(0xFFCBD5E1)),
-                        shadowElevation = if (isDark) 0.dp else 2.dp,
+                        shadowElevation = 0.dp,
                         modifier = Modifier
                             .height(42.dp)
                             .testTag("auth_language_selector")
@@ -417,7 +358,7 @@ fun AuthScreen(
                         shape = CircleShape,
                         color = if (isDark) Color(0xFF0F1E40).copy(alpha = 0.90f) else Color.White,
                         border = BorderStroke(1.dp, if (isDark) Color(0xFF1E3A8A) else Color(0xFFCBD5E1)),
-                        shadowElevation = if (isDark) 0.dp else 3.dp,
+                        shadowElevation = 0.dp,
                         modifier = Modifier
                             .size(42.dp)
                             .testTag("auth_theme_toggle")
@@ -615,7 +556,7 @@ fun AuthScreen(
                             .testTag("google_sign_in_button"),
                         shape = RoundedCornerShape(28.dp),
                         color = Color.White,
-                        shadowElevation = 4.dp,
+                        shadowElevation = 0.dp,
                         border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
                         enabled = !isLoading
                     ) {
@@ -679,7 +620,7 @@ fun AuthScreen(
                         shape = RoundedCornerShape(28.dp),
                         color = if (isDark) Color(0xFF0F1E40) else Color.White,
                         border = BorderStroke(1.2.dp, if (isDark) Color(0xFF1E3A8A) else Color(0xFFCBD5E1)),
-                        shadowElevation = if (isDark) 0.dp else 2.dp,
+                        shadowElevation = 0.dp,
                         enabled = !isLoading
                     ) {
                         Row(
@@ -761,7 +702,7 @@ fun AuthScreen(
                         shape = RoundedCornerShape(28.dp),
                         color = if (isDark) Color(0xFF0A132C).copy(alpha = 0.85f) else Color.White,
                         border = BorderStroke(2.dp, Color(0xFF0091FF)),
-                        shadowElevation = if (isDark) 0.dp else 2.dp
+                        shadowElevation = 0.dp
                     ) {
                         Row(
                             modifier = Modifier

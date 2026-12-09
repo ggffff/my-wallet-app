@@ -42,12 +42,12 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -87,23 +87,13 @@ fun GoalsScreen(
     val language = LocalAppLanguage.current
     var activeGoalForSavings by remember { mutableStateOf<Goal?>(null) }
 
-    Scaffold(
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = onAddGoalClicked,
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.testTag("add_goal_fab")
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "Add Goal")
-            }
-        }
-    ) { innerPadding ->
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("goals_screen")
+    ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .testTag("goals_screen")
+            modifier = Modifier.fillMaxSize()
         ) {
             Text(
                 text = appString(StringKeys.GOALS),
@@ -163,7 +153,11 @@ fun GoalsScreen(
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    items(goals, key = { it.id }) { goal ->
+                    items(
+                        items = goals,
+                        key = { it.id },
+                        contentType = { "goal_item" }
+                    ) { goal ->
                         GoalCardItem(
                             goal = goal,
                             language = language,
@@ -174,6 +168,19 @@ fun GoalsScreen(
                     item(key = "goals_bottom_spacer") { Spacer(modifier = Modifier.height(80.dp)) }
                 }
             }
+        }
+
+        FloatingActionButton(
+            onClick = onAddGoalClicked,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(16.dp)
+                .testTag("add_goal_fab")
+        ) {
+            Icon(Icons.Default.Add, contentDescription = "Add Goal")
         }
     }
 
@@ -220,7 +227,8 @@ private fun GoalCardItem(
             .fillMaxWidth()
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), RoundedCornerShape(20.dp)),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(
@@ -283,7 +291,7 @@ private fun GoalCardItem(
             Spacer(modifier = Modifier.height(10.dp))
 
             // AI Saving Planner & Deadline countdown calculation
-            val paceInfo = remember(goal.targetDate, remaining) {
+            val paceInfo = remember(goal.targetDate, remaining, language) {
                 if (goal.targetDate.isNotBlank() && remaining > 0) {
                     val diffDays = WalletDateUtils.daysFromToday(goal.targetDate)?.toInt()
                     if (diffDays != null) {

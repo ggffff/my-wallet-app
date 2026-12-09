@@ -167,26 +167,33 @@ fun AnimatedGoalProgressBar(
     isCompleted: Boolean,
     modifier: Modifier = Modifier
         .fillMaxWidth()
-        .height(10.dp)
+        .height(10.dp),
+    animate: Boolean = false
 ) {
     val clampedProgress = progressPercent.coerceIn(0f, 1f)
-    val animatedProgress by animateFloatAsState(
-        targetValue = clampedProgress,
-        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
-        label = "goalProgress"
-    )
+    val displayProgress = if (animate) {
+        val animatedProgress by animateFloatAsState(
+            targetValue = clampedProgress,
+            animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+            label = "goalProgress"
+        )
+        animatedProgress
+    } else {
+        clampedProgress
+    }
     val fillBrush = if (isCompleted) CompletedProgressBrush else ActiveProgressBrush
 
     Canvas(
-        modifier = modifier.clip(RoundedCornerShape(6.dp))
+        modifier = modifier
     ) {
-        val corner = CornerRadius(6.dp.toPx(), 6.dp.toPx())
+        val cornerPx = 6.dp.toPx()
+        val corner = CornerRadius(cornerPx, cornerPx)
         drawRoundRect(
             color = ProgressTrackColor,
             size = size,
             cornerRadius = corner
         )
-        val fillWidth = size.width * animatedProgress
+        val fillWidth = size.width * displayProgress
         if (fillWidth > 1f) {
             drawRoundRect(
                 brush = fillBrush,

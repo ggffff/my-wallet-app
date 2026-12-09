@@ -173,7 +173,8 @@ fun ReportsScreen(
                         .fillMaxWidth()
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), RoundedCornerShape(22.dp)),
                     shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
                     Column(modifier = Modifier.padding(18.dp)) {
                         Text(
@@ -226,7 +227,8 @@ fun ReportsScreen(
                             Card(
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(14.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                             ) {
                                 Column(modifier = Modifier.padding(12.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -252,7 +254,8 @@ fun ReportsScreen(
                             Card(
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(14.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                             ) {
                                 Column(modifier = Modifier.padding(12.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -287,7 +290,8 @@ fun ReportsScreen(
                     .padding(horizontal = 20.dp, vertical = 10.dp)
                     .staggeredEntrance(index = 2),
                 shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Row(
@@ -350,7 +354,8 @@ fun ReportsScreen(
                     .staggeredEntrance(index = 3)
                     .bounceClick(scaleDown = 0.97f, onClick = onOpenAiAdvisor),
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+                colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 val isDark = LocalAppTheme.current.isDark
                 val aiBrush = remember(isDark) {
@@ -427,7 +432,8 @@ fun ReportsScreen(
                         .padding(horizontal = 20.dp)
                         .staggeredEntrance(index = 5),
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
                     Text(
                         text = "No expenses recorded yet to show category distribution.",
@@ -438,7 +444,11 @@ fun ReportsScreen(
                 }
             }
         } else {
-            itemsIndexed(categoryBreakdown, key = { _, item -> item.category }) { index, item ->
+            itemsIndexed(
+                items = categoryBreakdown,
+                key = { _, item -> item.category },
+                contentType = { _, _ -> "category_breakdown" }
+            ) { index, item ->
                 CategoryBreakdownRow(
                     stat = item,
                     language = language,
@@ -462,12 +472,16 @@ fun CategoryBreakdownRow(
     language: com.example.util.AppLanguage,
     modifier: Modifier = Modifier
 ) {
+    val formattedAmount = remember(stat.amount, language) {
+        formatBdt(stat.amount, language)
+    }
     Card(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 4.dp),
         shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(
@@ -481,7 +495,7 @@ fun CategoryBreakdownRow(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = formatBdt(stat.amount, language),
+                    text = formattedAmount,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                     color = ExpenseRed
                 )
@@ -525,7 +539,7 @@ fun NativeCashFlowBarChart(
     LaunchedEffect(income, expense) {
         animProgress.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 900, easing = FastOutSlowInEasing)
+            animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing)
         )
     }
 

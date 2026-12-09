@@ -34,11 +34,11 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -113,23 +113,13 @@ fun StatementsScreen(
         transactions.map { it.category }.distinct()
     }
 
-    Scaffold(
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = onAddTransactionClicked,
-                containerColor = PremiumBlue,
-                contentColor = PureWhite,
-                modifier = Modifier.testTag("add_statement_fab")
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "Add Transaction")
-            }
-        }
-    ) { innerPadding ->
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("statements_screen")
+    ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .testTag("statements_screen")
+            modifier = Modifier.fillMaxSize()
         ) {
             // Header
             Column(
@@ -227,7 +217,8 @@ fun StatementsScreen(
                     .staggeredEntrance(index = 3)
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), RoundedCornerShape(16.dp)),
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Row(
                     modifier = Modifier
@@ -296,7 +287,11 @@ fun StatementsScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    itemsIndexed(filteredList, key = { _, txn -> txn.id }) { index, txn ->
+                    itemsIndexed(
+                        items = filteredList,
+                        key = { _, txn -> txn.id },
+                        contentType = { _, _ -> "statement_item" }
+                    ) { index, txn ->
                         StatementCardItem(
                             txn = txn,
                             language = language,
@@ -307,6 +302,19 @@ fun StatementsScreen(
                     item(key = "statements_bottom_spacer") { Spacer(modifier = Modifier.height(80.dp)) }
                 }
             }
+        }
+
+        FloatingActionButton(
+            onClick = onAddTransactionClicked,
+            containerColor = PremiumBlue,
+            contentColor = PureWhite,
+            elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(16.dp)
+                .testTag("add_statement_fab")
+        ) {
+            Icon(Icons.Default.Add, contentDescription = "Add Transaction")
         }
 
         if (txnToDelete != null) {
@@ -358,13 +366,17 @@ private fun StatementCardItem(
 ) {
     val isIncome = txn.type == "INCOME"
     val tintColor = if (isIncome) IncomeGreen else ExpenseRed
+    val formattedAmount = remember(txn.amount, language, isIncome) {
+        "${if (isIncome) "+" else "-"} ${formatBdt(txn.amount, language)}"
+    }
 
     Card(
         modifier = modifier
             .fillMaxWidth()
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), RoundedCornerShape(16.dp)),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             modifier = Modifier
@@ -410,7 +422,7 @@ private fun StatementCardItem(
 
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = "${if (isIncome) "+" else "-"} ${formatBdt(txn.amount, language)}",
+                    text = formattedAmount,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                     color = tintColor
                 )

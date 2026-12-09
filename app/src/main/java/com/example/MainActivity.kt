@@ -625,7 +625,7 @@ fun MainWalletApp(
             currentScreen == Screen.CHATBOT
 
     Scaffold(
-        containerColor = if (isDarkTheme) Color.Transparent else MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             if (currentScreen != Screen.HOME) {
@@ -768,21 +768,22 @@ fun MainWalletApp(
                 transitionSpec = {
                     val isForward = targetState.ordinal >= initialState.ordinal
                     val enterOffset: (Int) -> Int = { fullWidth ->
-                        if (isForward) (fullWidth * 0.10f).toInt() else -(fullWidth * 0.10f).toInt()
+                        if (isForward) (fullWidth * 0.06f).toInt() else -(fullWidth * 0.06f).toInt()
                     }
                     val exitOffset: (Int) -> Int = { fullWidth ->
-                        if (isForward) -(fullWidth * 0.06f).toInt() else (fullWidth * 0.06f).toInt()
+                        if (isForward) -(fullWidth * 0.04f).toInt() else (fullWidth * 0.04f).toInt()
                     }
                     (slideInHorizontally(
-                        animationSpec = tween(180, easing = FastOutSlowInEasing),
+                        animationSpec = tween(160, easing = FastOutSlowInEasing),
                         initialOffsetX = enterOffset
-                    ) + fadeIn(animationSpec = tween(160, easing = FastOutSlowInEasing)))
+                    ) + fadeIn(animationSpec = tween(150, easing = FastOutSlowInEasing)))
                         .togetherWith(
                             slideOutHorizontally(
-                                animationSpec = tween(140, easing = FastOutSlowInEasing),
+                                animationSpec = tween(115, easing = FastOutSlowInEasing),
                                 targetOffsetX = exitOffset
-                            ) + fadeOut(animationSpec = tween(120, easing = FastOutSlowInEasing))
+                            ) + fadeOut(animationSpec = tween(105, easing = FastOutSlowInEasing))
                         )
+                        .using(SizeTransform(clip = false))
                 },
                 label = "screenTransition"
             ) { screen ->

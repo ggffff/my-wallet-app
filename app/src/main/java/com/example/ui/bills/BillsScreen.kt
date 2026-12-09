@@ -30,11 +30,11 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -87,23 +87,13 @@ fun BillsScreen(
         bills.filter { !it.isPaid }.sumOf { it.amount }
     }
 
-    Scaffold(
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = onAddBillClicked,
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.testTag("add_bill_fab")
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "Add Bill")
-            }
-        }
-    ) { innerPadding ->
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("bills_screen")
+    ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .testTag("bills_screen")
+            modifier = Modifier.fillMaxSize()
         ) {
             Text(
                 text = appString(StringKeys.BILLS),
@@ -118,7 +108,8 @@ fun BillsScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp, vertical = 6.dp),
                 shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Row(
                     modifier = Modifier
@@ -217,7 +208,11 @@ fun BillsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    items(filteredBills, key = { it.id }) { bill ->
+                    items(
+                        items = filteredBills,
+                        key = { it.id },
+                        contentType = { "bill_item" }
+                    ) { bill ->
                         BillCardItem(
                             bill = bill,
                             language = language,
@@ -229,6 +224,19 @@ fun BillsScreen(
                     item(key = "bills_bottom_spacer") { Spacer(modifier = Modifier.height(80.dp)) }
                 }
             }
+        }
+
+        FloatingActionButton(
+            onClick = onAddBillClicked,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(16.dp)
+                .testTag("add_bill_fab")
+        ) {
+            Icon(Icons.Default.Add, contentDescription = "Add Bill")
         }
     }
 }
@@ -244,6 +252,9 @@ private fun BillCardItem(
     val dueStatus = remember(bill.dueDate) {
         calculateDueStatus(bill.dueDate)
     }
+    val formattedAmount = remember(bill.amount, language) {
+        formatBdt(bill.amount, language)
+    }
 
     Card(
         modifier = Modifier
@@ -253,7 +264,8 @@ private fun BillCardItem(
         colors = CardDefaults.cardColors(
             containerColor = if (bill.isPaid) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
             else MaterialTheme.colorScheme.surface
-        )
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -327,7 +339,7 @@ private fun BillCardItem(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = formatBdt(bill.amount, language),
+                        text = formattedAmount,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                         color = if (bill.isPaid) IncomeGreen else ExpenseRed
                     )
