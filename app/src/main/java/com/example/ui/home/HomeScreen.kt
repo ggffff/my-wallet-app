@@ -568,120 +568,122 @@ fun HomeScreen(
             }
         }
 
-        // 4. Upcoming Bill Card (Exact reference design)
-        item(key = "home_upcoming_bill") {
-            val nextBill = upcomingBills.firstOrNull() ?: bills.firstOrNull { !it.isPaid }
-            val billTitle = nextBill?.title ?: "Wifi Bill"
-            val billAmount = nextBill?.amount ?: 450.0
-            val billDueDate = nextBill?.dueDate ?: "2026-11-25"
+        // 4. Upcoming Bill Card (only shown when user has a real unpaid bill)
+        val nextUpcomingBill = upcomingBills.firstOrNull() ?: bills.firstOrNull { !it.isPaid }
+        if (nextUpcomingBill != null) {
+            item(key = "home_upcoming_bill") {
+                val billTitle = nextUpcomingBill.title
+                val billAmount = nextUpcomingBill.amount
+                val billDueDate = nextUpcomingBill.dueDate
 
-            val formattedBillAmount = remember(billAmount, currentCurrency) {
-                formatCurrency(billAmount, currentCurrency)
-            }
+                val formattedBillAmount = remember(billAmount, currentCurrency) {
+                    formatCurrency(billAmount, currentCurrency)
+                }
 
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 6.dp)
-                    .border(
-                        width = 1.dp,
-                        color = if (isDark) Color(0xFF1E3A8A) else Color(0xFFBFDBFE),
-                        shape = RoundedCornerShape(22.dp)
-                    )
-                    .bounceClick { onViewBillsClicked() },
-                shape = RoundedCornerShape(22.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = if (isDark) Color(0xFF0B1733) else Color(0xFFFFFFFF)
-                )
-            ) {
-                Box(
+                Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .drawWithCache {
-                            val w = size.width
-                            val h = size.height
-                            val wavePath = Path().apply {
-                                moveTo(0f, h * 0.75f)
-                                cubicTo(w * 0.4f, h * 0.6f, w * 0.7f, h * 0.95f, w, h * 0.7f)
-                                lineTo(w, h)
-                                lineTo(0f, h)
-                                close()
-                            }
-                            val waveColor = if (isDark) Color(0xFF0070F3).copy(alpha = 0.12f) else Color(0xFFBAE6FD).copy(alpha = 0.35f)
-                            onDrawBehind {
-                                drawPath(path = wavePath, color = waveColor)
-                            }
-                        }
+                        .padding(horizontal = 20.dp, vertical = 6.dp)
+                        .border(
+                            width = 1.dp,
+                            color = if (isDark) Color(0xFF1E3A8A) else Color(0xFFBFDBFE),
+                            shape = RoundedCornerShape(22.dp)
+                        )
+                        .bounceClick { onViewBillsClicked() },
+                    shape = RoundedCornerShape(22.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (isDark) Color(0xFF0B1733) else Color(0xFFFFFFFF)
+                    )
                 ) {
-
-                    Row(
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .drawWithCache {
+                                val w = size.width
+                                val h = size.height
+                                val wavePath = Path().apply {
+                                    moveTo(0f, h * 0.75f)
+                                    cubicTo(w * 0.4f, h * 0.6f, w * 0.7f, h * 0.95f, w, h * 0.7f)
+                                    lineTo(w, h)
+                                    lineTo(0f, h)
+                                    close()
+                                }
+                                val waveColor = if (isDark) Color(0xFF0070F3).copy(alpha = 0.12f) else Color(0xFFBAE6FD).copy(alpha = 0.35f)
+                                onDrawBehind {
+                                    drawPath(path = wavePath, color = waveColor)
+                                }
+                            }
                     ) {
-                        // Amber Circular Bell Badge
-                        Box(
+
+                        Row(
                             modifier = Modifier
-                                .size(46.dp)
-                                .clip(CircleShape)
-                                .background(bellBrush)
-                                .border(1.dp, Color(0xFFFEF08A), CircleShape),
-                            contentAlignment = Alignment.Center
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.NotificationsActive,
-                                contentDescription = "Bill Alert",
-                                tint = Color(0xFF78350F),
-                                modifier = Modifier.size(22.dp)
+                            // Amber Circular Bell Badge
+                            Box(
+                                modifier = Modifier
+                                    .size(46.dp)
+                                    .clip(CircleShape)
+                                    .background(bellBrush)
+                                    .border(1.dp, Color(0xFFFEF08A), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.NotificationsActive,
+                                    contentDescription = "Bill Alert",
+                                    tint = Color(0xFF78350F),
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.width(10.dp))
+
+                            // Vertical divider line
+                            Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .height(28.dp)
+                                    .background(if (isDark) Color(0xFF1E3A8A) else Color(0xFFCBD5E1))
                             )
-                        }
 
-                        Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(12.dp))
 
-                        // Vertical divider line
-                        Box(
-                            modifier = Modifier
-                                .width(1.dp)
-                                .height(28.dp)
-                                .background(if (isDark) Color(0xFF1E3A8A) else Color(0xFFCBD5E1))
-                        )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "${appString(StringKeys.UPCOMING_BILL)}: $billTitle",
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp
+                                    ),
+                                    color = if (isDark) Color.White else Color(0xFF080F20)
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = "${appString(StringKeys.AMOUNT)}: $formattedBillAmount • ${appString(StringKeys.DUE_DATE)}: $billDueDate",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                                    color = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B)
+                                )
+                            }
 
-                        Spacer(modifier = Modifier.width(12.dp))
-
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "${appString(StringKeys.UPCOMING_BILL)}: $billTitle",
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp
-                                ),
-                                color = if (isDark) Color.White else Color(0xFF080F20)
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "${appString(StringKeys.AMOUNT)}: $formattedBillAmount • ${appString(StringKeys.DUE_DATE)}: $billDueDate",
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                                color = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B)
-                            )
-                        }
-
-                        // Action pill button: View >
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(viewBtnBrush)
-                                .padding(horizontal = 14.dp, vertical = 7.dp)
-                        ) {
-                            Text(
-                                text = appString(StringKeys.VIEW),
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp
-                                ),
-                                color = Color.White
-                            )
+                            // Action pill button: View >
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(viewBtnBrush)
+                                    .padding(horizontal = 14.dp, vertical = 7.dp)
+                            ) {
+                                Text(
+                                    text = appString(StringKeys.VIEW),
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.sp
+                                    ),
+                                    color = Color.White
+                                )
+                            }
                         }
                     }
                 }
